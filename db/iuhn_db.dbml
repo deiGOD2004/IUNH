@@ -1,0 +1,190 @@
+// IUHN · Base de datos (versión 1, PostgreSQL)
+// Pegar en https://dbdiagram.io para ver el diagrama.
+
+Project IUHN {
+  database_type: 'PostgreSQL'
+}
+
+Enum estado_cuenta_t {
+  ACTIVA
+  SUSPENDIDA
+  BLOQUEADA
+}
+
+Enum modalidad_t {
+  EN_LINEA
+  PRESENCIAL
+  AMBAS
+}
+
+Enum estado_verificacion_t {
+  PENDIENTE
+  VERIFICADO
+  RECHAZADO
+}
+
+Enum metodo_verificacion_t {
+  CONSULTA_SEP
+  CODIGO_QR
+  MANUAL
+}
+
+Enum nivel_orientativo_t {
+  SIN_SINTOMAS_RELEVANTES
+  SINTOMAS_LEVES
+  SE_RECOMIENDA_APOYO
+}
+
+Enum estado_horario_t {
+  LIBRE
+  BLOQUEADO
+  RESERVADO
+}
+
+Enum estado_cita_t {
+  PENDIENTE
+  CONFIRMADA
+  CANCELADA
+  COMPLETADA
+}
+
+Enum estado_reporte_t {
+  ABIERTO
+  EN_REVISION
+  CERRADO
+}
+
+Enum estado_articulo_t {
+  BORRADOR
+  EN_REVISION
+  PUBLICADO
+}
+
+Table usuario {
+  id integer [pk, increment]
+  nombre varchar(120) [not null]
+  correo varchar(255) [not null, unique]
+  contrasena_hash varchar(255) [not null]
+  fecha_registro timestamp [not null]
+  estado_cuenta estado_cuenta_t [not null]
+}
+
+Table paciente {
+  usuario_id integer [pk, ref: - usuario.id]
+  fecha_nacimiento date [not null]
+}
+
+Table especialista {
+  usuario_id integer [pk, ref: - usuario.id]
+  cedula_profesional varchar(20) [not null, unique]
+  modalidad modalidad_t [not null]
+  tarifa decimal(10,2)
+  tarifa_social boolean [not null]
+  zona_horaria varchar(50) [not null]
+}
+
+Table administrador {
+  usuario_id integer [pk, ref: - usuario.id]
+}
+
+Table consentimiento_datos_salud {
+  id integer [pk, increment]
+  paciente_id integer [not null, ref: > paciente.usuario_id]
+  fecha_otorgado timestamp [not null]
+  version varchar(20) [not null]
+  vigente boolean [not null]
+}
+
+Table reporte {
+  id integer [pk, increment]
+  reportante_id integer [not null, ref: > usuario.id]
+  reportado_id integer [not null, ref: > usuario.id]
+  administrador_id integer [ref: > administrador.usuario_id]
+  motivo text [not null]
+  estado estado_reporte_t [not null]
+  fecha timestamp [not null]
+}
+
+Table enfoque {
+  id integer [pk, increment]
+  nombre varchar(80) [not null, unique]
+}
+
+Table especialista_enfoque {
+  especialista_id integer [not null, ref: > especialista.usuario_id]
+  enfoque_id integer [not null, ref: > enfoque.id]
+
+  indexes {
+    (especialista_id, enfoque_id) [pk]
+  }
+}
+
+Table evaluacion_emocional {
+  id integer [pk, increment]
+  paciente_id integer [not null, ref: > paciente.usuario_id]
+  fecha timestamp [not null]
+  puntaje_cesd7 integer
+  puntaje_gad7 integer
+  riesgo_detectado boolean [not null]
+  nivel_orientativo nivel_orientativo_t
+}
+
+Table escala {
+  id integer [pk, increment]
+  codigo varchar(20) [not null, unique]
+  nombre varchar(100) [not null]
+}
+
+Table respuesta {
+  id integer [pk, increment]
+  evaluacion_id integer [not null, ref: > evaluacion_emocional.id]
+  escala_id integer [not null, ref: > escala.id]
+  numero_item integer [not null]
+  valor integer [not null]
+}
+
+Table solicitud_verificacion {
+  id integer [pk, increment]
+  especialista_id integer [not null, ref: > especialista.usuario_id]
+  administrador_id integer [ref: > administrador.usuario_id]
+  metodo metodo_verificacion_t [not null]
+  estado estado_verificacion_t [not null]
+  documento_url varchar(500)
+  fecha timestamp [not null]
+  observaciones text
+}
+
+Table recomendacion {
+  id integer [pk, increment]
+  evaluacion_id integer [not null, ref: > evaluacion_emocional.id]
+  especialista_id integer [not null, ref: > especialista.usuario_id]
+  compatibilidad_pct decimal(5,2) [not null]
+  posicion integer [not null]
+  fecha timestamp [not null]
+}
+
+Table horario {
+  id integer [pk, increment]
+  especialista_id integer [not null, ref: > especialista.usuario_id]
+  inicio timestamp [not null]
+  fin timestamp [not null]
+  estado estado_horario_t [not null]
+}
+
+Table cita {
+  id integer [pk, increment]
+  paciente_id integer [not null, ref: > paciente.usuario_id]
+  especialista_id integer [not null, ref: > especialista.usuario_id]
+  horario_id integer [not null, ref: > horario.id]
+  estado estado_cita_t [not null]
+  fecha_creacion timestamp [not null]
+}
+
+Table articulo {
+  id integer [pk, increment]
+  autor_id integer [not null, ref: > especialista.usuario_id]
+  titulo varchar(200) [not null]
+  contenido text [not null]
+  fecha_publicacion date
+  estado estado_articulo_t [not null]
+}

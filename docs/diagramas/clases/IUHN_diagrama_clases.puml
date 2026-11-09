@@ -1,4 +1,4 @@
-@startuml IUHN_diagrama_clases_v1
+@startuml IUHN_diagrama_clases
 !pragma layout smetana
 skinparam classAttributeIconSize 0
 skinparam defaultFontName Arial
@@ -17,7 +17,7 @@ skinparam package {
   BorderColor #1F6E5E
   FontColor #1F6E5E
 }
-title IUHN · Diagrama de clases (versión 1)
+title IUHN · Diagrama de clases
 
 package "iuhn::usuarios" {
   abstract class Usuario {
@@ -25,7 +25,7 @@ package "iuhn::usuarios" {
     - nombre : String
     - correo : String
     - contrasenaHash : String
-    - rol : Rol
+    - /rol : Rol {derivado de la tabla de subtipo}
     - fechaRegistro : Date
     + iniciarSesion(correo : String, contrasena : String) : Boolean
     + cerrarSesion() : void
@@ -35,7 +35,7 @@ package "iuhn::usuarios" {
 
   class Paciente {
     - fechaNacimiento : Date
-    - consentimientoDatosSalud : Boolean = false
+    + otorgarConsentimiento(version : String) : ConsentimientoDatosSalud
     + contestarEvaluacion() : EvaluacionEmocional
     + buscarEspecialistas(filtro : FiltroBusqueda) : Recomendacion [*]
     + reservarCita(horario : Horario) : Cita
@@ -44,11 +44,10 @@ package "iuhn::usuarios" {
 
   class Especialista {
     - cedulaProfesional : String
-    - estadoVerificacion : EstadoVerificacion = PENDIENTE
-    - enfoques : String [1..*]
     - modalidad : Modalidad
     - tarifa : Decimal
     - tarifaSocial : Boolean = false
+    + estaVerificado() : Boolean
     + solicitarVerificacion(documento : String) : SolicitudVerificacion
     + definirDisponibilidad(inicio : DateTime, fin : DateTime) : void
     + consultarEvaluacion(paciente : Paciente) : EvaluacionEmocional
@@ -59,6 +58,19 @@ package "iuhn::usuarios" {
     + revisarSolicitud(s : SolicitudVerificacion, aprobar : Boolean) : void
     + atenderReporte(r : Reporte) : void
     + sancionarUsuario(u : Usuario) : void
+  }
+
+  class ConsentimientoDatosSalud {
+    - id : Integer
+    - version : String
+    - fechaOtorgado : DateTime
+    - vigente : Boolean
+    + revocar() : void
+  }
+
+  class Enfoque {
+    - id : Integer
+    - nombre : String
   }
 }
 
@@ -74,19 +86,18 @@ package "iuhn::evaluacion" {
     + detectarRiesgo() : Boolean
   }
 
-  class Preferencias {
-    - modalidad : Modalidad
-    - enfoqueInteres : String [0..*]
+  class Preferencias <<transitorio>> {
+    - modalidad : Modalidad [0..1]
     - presupuestoMax : Decimal [0..1]
   }
 
   class Respuesta {
-    - escala : String
     - numeroItem : Integer
     - valor : Integer
   }
 
   abstract class Escala {
+    # codigo : String
     # nombre : String
     # items : String [1..*]
     + calcularPuntaje(respuestas : Respuesta [*]) : Integer
@@ -202,8 +213,9 @@ package "iuhn::contenido" {
     - id : Integer
     - titulo : String
     - contenido : String
-    - fechaPublicacion : Date
-    - publicado : Boolean = false
+    - fechaPublicacion : Date [0..1]
+    - estado : EstadoArticulo = BORRADOR
+    + enviarARevision() : void
     + publicar() : void
   }
 
@@ -244,6 +256,7 @@ package "iuhn::tipos" {
   }
   enum EstadoHorario <<enumeration>> {
     LIBRE
+    BLOQUEADO
     RESERVADO
   }
   enum EstadoCita <<enumeration>> {
@@ -256,6 +269,11 @@ package "iuhn::tipos" {
     ABIERTO
     EN_REVISION
     CERRADO
+  }
+  enum EstadoArticulo <<enumeration>> {
+    BORRADOR
+    EN_REVISION
+    PUBLICADO
   }
 }
 
@@ -274,6 +292,10 @@ ServicioNotificacion <|.. ServicioCorreo
 ' ---------- Composición ----------
 EvaluacionEmocional *-- "1" Preferencias : paso 1
 EvaluacionEmocional *-- "15" Respuesta : contiene
+Paciente "1" *-- "0..*" ConsentimientoDatosSalud : otorga >
+Especialista "0..*" -- "1..*" Enfoque : practica >
+Preferencias "0..*" -- "0..*" Enfoque : interés >
+Respuesta "0..*" --> "1" Escala : pertenece a >
 Especialista *-- "1" Agenda
 Agenda *-- "0..*" Horario
 
@@ -293,8 +315,8 @@ Reporte "0..*" -- "1" Usuario : reportado
 Administrador "0..1" -- "0..*" Reporte : atiende >
 
 ' ---------- Clase de asociación ----------
-Paciente "0..*" -- "0..*" Especialista : recomendado >
-(Paciente, Especialista) .. Recomendacion
+EvaluacionEmocional "0..*" -- "0..*" Especialista : recomienda >
+(EvaluacionEmocional, Especialista) .. Recomendacion
 
 ' ---------- Dependencias (uso) ----------
 EvaluacionEmocional ..> Escala : <<use>>
@@ -312,10 +334,26 @@ note bottom of MotorRecomendacion
   {A igual compatibilidad, prioriza tarifaSocial}
 end note
 
+note right of Cita
+  Cita.especialista se copia del Horario
+  reservado; la API valida que coincidan.
+end note
+
+note bottom of Preferencias
+  No se persiste: se usa al crear la
+  evaluación para generar las Recomendaciones.
+end note
+
+note right of Especialista
+  estaVerificado(): existe una
+  SolicitudVerificacion en VERIFICADO.
+end note
+
 note right of Horario
   bloquear() es atómico:
-  transacción + restricción de unicidad
-  {un Horario tiene a lo más una Cita}
+  transacción con bloqueo de fila
+  (SELECT … FOR UPDATE)
+  {un Horario tiene a lo más una Cita no cancelada}
 end note
 
 @enduml

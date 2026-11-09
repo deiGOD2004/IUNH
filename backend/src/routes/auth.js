@@ -2,7 +2,7 @@
 // También registra al especialista, que es el inicio de CU-03.
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { query, tx } = require('../db');
+const { query, tx, SQL_ROL } = require('../db');
 const { HttpError } = require('../errors');
 const { firmar, requireAuth } = require('../middleware/auth');
 
@@ -33,11 +33,11 @@ function edad(fechaNacimiento) {
 async function crearUsuario(client, { nombre, correo, contrasena }, rol) {
   const hash = await bcrypt.hash(contrasena, RONDAS_BCRYPT);
   const { rows } = await client.query(
-    `INSERT INTO usuario (nombre, correo, contrasena_hash, rol)
-     VALUES ($1, lower($2), $3, $4) RETURNING id, nombre, correo, rol`,
-    [nombre.trim(), correo, hash, rol],
+    `INSERT INTO usuario (nombre, correo, contrasena_hash, fecha_registro, estado_cuenta)
+     VALUES ($1, lower($2), $3, now(), 'ACTIVA') RETURNING id, nombre, correo`,
+    [nombre.trim(), correo, hash],
   );
-  return rows[0];
+  return { ...rows[0], rol };
 }
 
 router.get('/aviso-privacidad', (req, res) => {
@@ -63,7 +63,7 @@ router.post('/registro/paciente', async (req, res, next) => {
       const u = await crearUsuario(c, req.body, 'PACIENTE');
       await c.query('INSERT INTO paciente (usuario_id, fecha_nacimiento) VALUES ($1, $2)', [u.id, fechaNacimiento]);
       await c.query(
-        'INSERT INTO consentimiento_datos_salud (paciente_id, version) VALUES ($1, $2)',
+        'INSERT INTO consentimiento_datos_salud (paciente_id, fecha_otorgado, version, vigente) VALUES ($1, now(), $2, true)',
         [u.id, VERSION_AVISO],
       );
       return u;
@@ -81,20 +81,19 @@ router.post('/registro/especialista', async (req, res, next) => {
   try {
     validarCuenta(req.body);
     const {
-      cedula_profesional: cedula, modalidad, direccion, tarifa, tarifa_social: tarifaSocial, enfoques,
+      cedula_profesional: cedula, modalidad, tarifa, tarifa_social: tarifaSocial, enfoques,
     } = req.body;
     if (!cedula || !/^\d{7,8}$/.test(String(cedula))) throw new HttpError(400, 'La cédula debe tener 7 u 8 dígitos');
     if (!['EN_LINEA', 'PRESENCIAL', 'AMBAS'].includes(modalidad)) throw new HttpError(400, 'Modalidad inválida');
-    if (modalidad !== 'EN_LINEA' && !direccion) throw new HttpError(400, 'La dirección es obligatoria para atención presencial');
     if (!(Number(tarifa) >= 0)) throw new HttpError(400, 'Tarifa inválida');
     if (!Array.isArray(enfoques) || enfoques.length === 0) throw new HttpError(400, 'Selecciona al menos un enfoque');
 
     const usuario = await tx(async (c) => {
       const u = await crearUsuario(c, req.body, 'ESPECIALISTA');
       await c.query(
-        `INSERT INTO especialista (usuario_id, cedula_profesional, modalidad, direccion, tarifa, tarifa_social)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [u.id, String(cedula), modalidad, direccion || null, tarifa, Boolean(tarifaSocial)],
+        `INSERT INTO especialista (usuario_id, cedula_profesional, modalidad, tarifa, tarifa_social, zona_horaria)
+         VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City')`,
+        [u.id, String(cedula), modalidad, tarifa, Boolean(tarifaSocial)],
       );
       for (const enfoqueId of enfoques) {
         await c.query('INSERT INTO especialista_enfoque (especialista_id, enfoque_id) VALUES ($1, $2)', [u.id, enfoqueId]);
@@ -117,7 +116,8 @@ router.post('/login', async (req, res, next) => {
   try {
     const { correo, contrasena } = req.body;
     const { rows } = await query(
-      'SELECT id, nombre, correo, rol, contrasena_hash, estado_cuenta FROM usuario WHERE correo = lower($1)',
+      `SELECT u.id, u.nombre, u.correo, u.contrasena_hash, u.estado_cuenta, ${SQL_ROL} AS rol
+       FROM usuario u WHERE u.correo = lower($1)`,
       [correo || ''],
     );
     const u = rows[0];
@@ -132,7 +132,7 @@ router.post('/login', async (req, res, next) => {
 
 router.get('/yo', requireAuth, async (req, res, next) => {
   try {
-    const { rows } = await query('SELECT id, nombre, correo, rol FROM usuario WHERE id = $1', [req.usuario.id]);
+    const { rows } = await query(`SELECT u.id, u.nombre, u.correo, ${SQL_ROL} AS rol FROM usuario u WHERE u.id = $1`, [req.usuario.id]);
     res.json(rows[0]);
   } catch (err) { next(err); }
 });

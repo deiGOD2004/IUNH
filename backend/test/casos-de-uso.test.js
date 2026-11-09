@@ -73,10 +73,10 @@ test('CU-02 el ítem de riesgo interrumpe la evaluación y devuelve la alerta', 
 
 test('CU-02 sin consentimiento vigente no se guardan datos de salud', async () => {
   const { rows } = await pool.query("SELECT id FROM usuario WHERE correo = 'ana@prueba.mx'");
-  await pool.query('UPDATE consentimiento_datos_salud SET fecha_revocado = now() WHERE paciente_id = $1', [rows[0].id]);
+  await pool.query('UPDATE consentimiento_datos_salud SET vigente = false WHERE paciente_id = $1', [rows[0].id]);
   const r = await api.post('/api/evaluaciones').set(auth(tPaciente)).send({ cesd7: [0, 0, 0, 0, 0, 3, 0], riesgo: 0, gad7: [0, 0, 0, 0, 0, 0, 0] });
   assert.equal(r.status, 403);
-  await pool.query("INSERT INTO consentimiento_datos_salud (paciente_id, version) VALUES ($1, '1.0')", [rows[0].id]);
+  await pool.query("INSERT INTO consentimiento_datos_salud (paciente_id, fecha_otorgado, version, vigente) VALUES ($1, now(), '1.0', true)", [rows[0].id]);
 });
 
 test('CU-03 el administrador verifica a un especialista y entonces aparece en el directorio', async () => {
@@ -142,8 +142,12 @@ test('CU-05 reserva atómica: dos pacientes al mismo horario, solo uno gana', as
   assert.deepEqual([a.status, b.status].sort(), [201, 409]);
   assert.equal(enviados.length, 1, 'un correo al especialista');
   assert.equal(enviados[0].destino, 'laura@demo.iuhn.mx');
-  const { rows } = await pool.query('SELECT estado FROM horario WHERE id = $1', [horarioId]);
+  const { rows } = await pool.query(
+    'SELECT h.estado, h.especialista_id AS h_esp, c.especialista_id AS c_esp FROM horario h JOIN cita c ON c.horario_id = h.id WHERE h.id = $1',
+    [horarioId],
+  );
   assert.equal(rows[0].estado, 'RESERVADO');
+  assert.equal(rows[0].c_esp, rows[0].h_esp, 'cita.especialista_id coincide con el horario');
 
   const ganador = a.status === 201 ? a : b;
   const tEsp = await login('laura@demo.iuhn.mx');
@@ -167,4 +171,19 @@ test('CU-05 reserva atómica: dos pacientes al mismo horario, solo uno gana', as
   assert.equal(r.status, 200);
   r = await api.post('/api/citas').set(auth(tGanador)).send({ horario_id: horarioId });
   assert.equal(r.status, 201);
+});
+
+test('Agenda: la API rechaza horarios encimados y con fin antes del inicio', async () => {
+  const tEsp = await login('laura@demo.iuhn.mx');
+  const base = new Date(Date.now() + 30 * 24 * 3600 * 1000);
+  base.setUTCHours(20, 0, 0, 0);
+  const mas = (min) => new Date(base.getTime() + min * 60000).toISOString();
+  let r = await api.post('/api/especialistas/yo/horarios').set(auth(tEsp)).send({ inicio: mas(0), fin: mas(60) });
+  assert.equal(r.status, 201);
+  r = await api.post('/api/especialistas/yo/horarios').set(auth(tEsp)).send({ inicio: mas(30), fin: mas(90) });
+  assert.equal(r.status, 409, 'traslape');
+  r = await api.post('/api/especialistas/yo/horarios').set(auth(tEsp)).send({ inicio: mas(60), fin: mas(120) });
+  assert.equal(r.status, 201, 'contiguo sí se permite');
+  r = await api.post('/api/especialistas/yo/horarios').set(auth(tEsp)).send({ inicio: mas(200), fin: mas(150) });
+  assert.equal(r.status, 400);
 });

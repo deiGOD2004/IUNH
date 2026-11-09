@@ -1,6 +1,6 @@
 // CU-03 Verificar la cédula del especialista (solicitud + revisión del administrador).
 const express = require('express');
-const { query, tx } = require('../db');
+const { query, tx, sqlVerificado } = require('../db');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
 const { consultaSEP, METODOS } = require('../services/verificacion');
@@ -17,10 +17,10 @@ router.post('/solicitudes', requireRol('ESPECIALISTA'), async (req, res, next) =
       throw new HttpError(400, 'Adjunta la liga al documento o a la imagen del código QR de la cédula');
     }
     const { rows: esp } = await query(
-      'SELECT cedula_profesional, estado_verificacion FROM especialista WHERE usuario_id = $1',
+      `SELECT cedula_profesional, ${sqlVerificado('usuario_id')} AS verificado FROM especialista WHERE usuario_id = $1`,
       [req.usuario.id],
     );
-    if (esp[0].estado_verificacion === 'VERIFICADO') throw new HttpError(409, 'Tu cédula ya está verificada');
+    if (esp[0].verificado) throw new HttpError(409, 'Tu cédula ya está verificada');
     const { rowCount: abiertas } = await query(
       "SELECT 1 FROM solicitud_verificacion WHERE especialista_id = $1 AND estado = 'PENDIENTE'",
       [req.usuario.id],
@@ -33,8 +33,8 @@ router.post('/solicitudes', requireRol('ESPECIALISTA'), async (req, res, next) =
       if (r === null) observaciones = 'Consulta SEP no disponible; pasa a revisión manual';
     }
     const { rows } = await query(
-      `INSERT INTO solicitud_verificacion (especialista_id, metodo, documento_url, observaciones)
-       VALUES ($1, $2, $3, $4) RETURNING *`,
+      `INSERT INTO solicitud_verificacion (especialista_id, metodo, estado, documento_url, fecha, observaciones)
+       VALUES ($1, $2, 'PENDIENTE', $3, now(), $4) RETURNING *`,
       [req.usuario.id, metodo, documentoUrl || null, observaciones],
     );
     res.status(201).json(rows[0]);
@@ -73,6 +73,7 @@ router.patch('/admin/solicitudes/:id', requireRol('ADMINISTRADOR'), async (req, 
     if (typeof aprobar !== 'boolean') throw new HttpError(400, 'Indica si apruebas o rechazas');
     if (!aprobar && !observaciones) throw new HttpError(400, 'Explica el motivo del rechazo');
     const nuevo = aprobar ? 'VERIFICADO' : 'RECHAZADO';
+    // El estado del especialista se deduce de sus solicitudes: basta con actualizar esta.
     const solicitud = await tx(async (c) => {
       const { rows } = await c.query('SELECT * FROM solicitud_verificacion WHERE id = $1 FOR UPDATE', [req.params.id]);
       const s = rows[0];
@@ -84,7 +85,6 @@ router.patch('/admin/solicitudes/:id', requireRol('ADMINISTRADOR'), async (req, 
          WHERE id = $4 RETURNING *`,
         [nuevo, req.usuario.id, observaciones || null, s.id],
       );
-      await c.query('UPDATE especialista SET estado_verificacion = $1 WHERE usuario_id = $2', [nuevo, s.especialista_id]);
       return act[0];
     });
     res.json(solicitud);
