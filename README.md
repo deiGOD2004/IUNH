@@ -28,16 +28,22 @@ IUHN es una plataforma web que orienta a cada persona hacia psicólogos con céd
 - [La idea](#la-idea)
 - [Cómo funciona](#cómo-funciona)
 - [Beneficios](#beneficios)
+- [Objetivos y metas](#objetivos-y-metas)
+- [Instrumento de evaluación](#instrumento-de-evaluación)
+- [Casos de uso implementados](#casos-de-uso-implementados)
 - [Arquitectura](#arquitectura)
+- [API](#api)
 - [Modelo de datos](#modelo-de-datos)
 - [Decisiones de ingeniería](#decisiones-de-ingeniería)
-- [Seguridad y privacidad](#seguridad-y-privacidad)
+- [Seguridad, privacidad y ética](#seguridad-privacidad-y-ética)
 - [Calidad](#calidad)
+- [Diagramas](#diagramas)
+- [Metodología](#metodología)
+- [Alcance, limitaciones y riesgos](#alcance-limitaciones-y-riesgos)
 - [Ejecutar en local](#ejecutar-en-local)
 - [Estructura del repositorio](#estructura-del-repositorio)
 - [Hoja de ruta](#hoja-de-ruta)
-- [Documentación](#documentación)
-- [Equipo](#equipo)
+- [Referencias](#referencias)
 
 ---
 
@@ -153,6 +159,132 @@ El paciente ve los horarios libres en la zona horaria del especialista y reserva
 - Sus resultados son comparables con datos nacionales: el CESD-7 es la escala de la ENSANUT 2012.
 - Usa escalas de uso libre, sin costo de licencias.
 
+## Objetivos y metas
+
+**Objetivo general.** Desarrollar una plataforma web de salud mental que oriente a cada paciente hacia especialistas verificados a partir de una evaluación psicológica de tamizaje de su perfil emocional.
+
+| # | Objetivo específico | Dónde se cumple |
+|---|---|---|
+| 1 | Evaluación de máximo tres pasos con ítem de riesgo y alerta de urgencia, basada en CESD-7 y GAD-7 sin modificar | CU-01, CU-02 |
+| 2 | Verificación de especialistas por consulta de la cédula o código QR, con respaldo de revisión manual | CU-03 |
+| 3 | Motor de recomendación por afinidad clínica con porcentaje de compatibilidad; presupuesto como filtro opcional y prioridad a tarifa social | CU-04 |
+| 4 | Reserva de citas con bloqueo atómico de horarios y aviso por correo | CU-05 |
+| 5 | Desplegar y documentar el MVP verificando rendimiento y seguridad | En curso ([hoja de ruta](#hoja-de-ruta)) |
+
+| Indicador | Meta | Cómo se mide |
+|---|---|---|
+| Tiempo para encontrar un especialista compatible | 50 % menos que sin la plataforma | Piloto con 10 usuarios: búsqueda libre frente a IUHN, cronometrada |
+| Especialistas visibles con identidad verificada | 100 % | Regla del sistema: ningún perfil se publica sin verificación |
+| Pacientes que reservan tras la evaluación | Al menos 60 % | Citas frente a evaluaciones completadas en el piloto |
+
+Las metas son hipótesis de trabajo que el piloto confirmará o ajustará.
+
+## Instrumento de evaluación
+
+| Paso | Contenido | Calificación |
+|---|---|---|
+| 1. Preferencias | Modalidad, enfoques de interés y presupuesto opcional | No se califica; alimenta la recomendación |
+| 2. Estado de ánimo | CESD-7 (7 ítems) + ítem 9 del PHQ-9 | 0 a 21; **9 o más** indica síntomas depresivos clínicamente significativos (Salinas-Rodríguez et al., 2013) |
+| 3. Ansiedad | GAD-7 (7 ítems) | 0 a 21; **10 o más** indica ansiedad probable; 5 a 9, banda leve (Spitzer et al., 2006) |
+
+**Por qué estas escalas:**
+
+- **Validadas en México.** El CESD-7 se validó con adultos de la ENSANUT 2012, con sensibilidad de 90.2 % y especificidad de 86 % frente a la CIE-10. El GAD-7 se validó con 1,543 adultos de la ENCOVID-19 (Gaitán-Rossi et al., 2021).
+- **Comparables.** Los resultados se pueden contrastar con cifras nacionales de salud pública.
+- **Breves.** Son 14 ítems que se contestan en pocos minutos.
+- **De uso libre.** No requieren licencia.
+
+El PHQ-9 completo se descartó como instrumento principal porque su validación en México se ha hecho en grupos específicos. Solo se usa su pregunta 9 como ítem de riesgo, ya que el CESD-7 no pregunta por ideas de muerte o autolesión.
+
+| Resultado | Regla |
+|---|---|
+| Se recomienda buscar apoyo | Riesgo positivo, o CESD-7 ≥ 9, o GAD-7 ≥ 10 |
+| Síntomas leves | GAD-7 entre 5 y 9 |
+| Sin síntomas relevantes | Ninguna de las anteriores |
+
+## Casos de uso implementados
+
+| Caso de uso | Actor | Sprint | Tablas |
+|---|---|---|---|
+| CU-01 Registrarse con consentimiento e iniciar sesión | Paciente | 3 | usuario, paciente, consentimiento_datos_salud |
+| CU-02 Contestar la evaluación emocional | Paciente | 4 | evaluacion_emocional, preferencias, preferencias_enfoque, respuesta, escala |
+| CU-03 Verificar la cédula del especialista | Especialista, Administrador | 5 | especialista, especialista_enfoque, solicitud_verificacion |
+| CU-04 Recibir especialistas recomendados | Paciente | 6 | recomendacion, especialista, preferencias |
+| CU-05 Reservar una cita | Paciente, Especialista | 7 | horario, cita |
+
+<details>
+<summary><strong>CU-01 Registrarse con consentimiento e iniciar sesión</strong></summary>
+
+- **Precondición:** el correo no está registrado.
+- **Flujo principal:**
+  1. El paciente lee el aviso de privacidad.
+  2. Captura nombre, correo, contraseña y fecha de nacimiento, y marca el consentimiento.
+  3. El sistema cifra la contraseña con bcrypt y guarda usuario, paciente y consentimiento en una transacción.
+  4. Inicia la sesión y lleva al paciente a la evaluación.
+- **Flujos alternos:** sin consentimiento → 400; menor de 18 años → 400; correo duplicado → 409; credenciales incorrectas → 401; cuenta suspendida → 403.
+- **Postcondición:** existe un consentimiento vigente.
+- **Código:** `backend/src/routes/auth.js`, `frontend/src/pages/RegistroPaciente.jsx`.
+
+</details>
+
+<details>
+<summary><strong>CU-02 Contestar la evaluación emocional</strong></summary>
+
+- **Precondición:** sesión de paciente y consentimiento vigente.
+- **Flujo principal:**
+  1. Preferencias.
+  2. CESD-7 + ítem de riesgo.
+  3. GAD-7.
+  4. El sistema calcula los puntajes (el ítem 6 del CESD-7 es inverso) y asigna el nivel orientativo.
+  5. Guarda evaluación, preferencias y 15 respuestas en una transacción.
+- **Flujos alternos:** ítem de riesgo positivo → la evaluación se interrumpe, se guarda con `riesgo_detectado = true` y se muestra la alerta con la Línea de la Vida y el 911; sin consentimiento → 403; respuestas incompletas → 400.
+- **Código:** `backend/src/routes/evaluaciones.js`, `backend/src/services/escalas.js`, `frontend/src/pages/Evaluacion.jsx`.
+
+</details>
+
+<details>
+<summary><strong>CU-03 Verificar la cédula del especialista</strong></summary>
+
+- **Precondición:** el especialista se registró con cédula de 7 u 8 dígitos y al menos un enfoque.
+- **Flujo principal:**
+  1. El especialista envía su solicitud (código QR, documento o consulta SEP).
+  2. El administrador revisa las pendientes y coteja la cédula.
+  3. Al aprobar, la solicitud y `especialista.estado_verificacion` pasan a VERIFICADO en la misma transacción.
+  4. El perfil aparece en el directorio y en las recomendaciones.
+- **Flujos alternos:** rechazo con motivo obligatorio; solicitud pendiente duplicada → 409; consulta SEP sin servicio → pasa a revisión manual; quien no es administrador → 403.
+- **Código:** `backend/src/routes/verificacion.js`, `frontend/src/pages/PanelAdmin.jsx`.
+
+</details>
+
+<details>
+<summary><strong>CU-04 Recibir especialistas recomendados</strong></summary>
+
+- **Precondición:** el paciente terminó una evaluación.
+- **Flujo principal:**
+  1. El sistema considera solo especialistas verificados con cuenta activa.
+  2. Aplica el filtro de presupuesto; la tarifa social siempre pasa.
+  3. Calcula la compatibilidad (70 % enfoque + 30 % modalidad).
+  4. Ordena: compatibilidad, luego tarifa social, luego tarifa más baja.
+  5. Guarda hasta 10 recomendaciones; al volver se muestran las mismas.
+- **Flujos alternos:** sin resultados → se sugiere quitar el presupuesto; evaluación ajena → 403.
+- **Código:** `backend/src/services/motorRecomendacion.js`, `frontend/src/pages/Resultado.jsx`.
+
+</details>
+
+<details>
+<summary><strong>CU-05 Reservar una cita</strong></summary>
+
+- **Precondición:** especialista verificado con horarios libres futuros.
+- **Flujo principal:**
+  1. El paciente elige un horario.
+  2. El sistema bloquea la fila (`SELECT … FOR UPDATE`), comprueba que siga libre, la marca RESERVADO y crea la cita PENDIENTE.
+  3. Tras el COMMIT, avisa por correo al especialista.
+  4. El especialista confirma la cita y el paciente recibe un correo.
+- **Flujos alternos:** reserva simultánea → solo una gana y la otra recibe 409; cancelación → la cita pasa a CANCELADA y el horario vuelve a LIBRE; falla del correo → la reserva se conserva.
+- **Código:** `backend/src/routes/citas.js`, `frontend/src/pages/Reservar.jsx`, `frontend/src/pages/PanelEspecialista.jsx`.
+
+</details>
+
 ## Arquitectura
 
 ```mermaid
@@ -192,6 +324,32 @@ flowchart LR
 | Correo | Nodemailer | SMTP en producción; en desarrollo los correos se escriben en la consola |
 | Pruebas | node:test + Supertest | Sin dependencias pesadas; pruebas contra una base real |
 
+## API
+
+| Método y ruta | Rol | CU |
+|---|---|---|
+| `POST /api/auth/registro/paciente` | Público | CU-01 |
+| `POST /api/auth/login` | Público | CU-01 |
+| `GET /api/auth/aviso-privacidad` | Público | CU-01 |
+| `GET /api/evaluaciones/instrumento` | Paciente | CU-02 |
+| `POST /api/evaluaciones` | Paciente | CU-02 |
+| `GET /api/evaluaciones/mias` | Paciente | CU-02 |
+| `GET /api/evaluaciones/:id` | Paciente dueño o especialista con cita activa | CU-02 |
+| `POST /api/auth/registro/especialista` | Público | CU-03 |
+| `POST /api/verificacion/solicitudes` | Especialista | CU-03 |
+| `GET /api/verificacion/admin/solicitudes` | Administrador | CU-03 |
+| `PATCH /api/verificacion/admin/solicitudes/:id` | Administrador | CU-03 |
+| `GET /api/especialistas` | Público (solo verificados) | CU-04 |
+| `GET /api/evaluaciones/:id/recomendaciones` | Paciente dueño | CU-04 |
+| `GET /api/especialistas/:id/horarios` | Con sesión | CU-05 |
+| `POST /api/especialistas/yo/horarios` | Especialista | CU-05 |
+| `POST /api/citas` | Paciente | CU-05 |
+| `GET /api/citas/mias` | Paciente o especialista | CU-05 |
+| `PATCH /api/citas/:id/confirmar` | Especialista dueño | CU-05 |
+| `PATCH /api/citas/:id/cancelar` | Paciente o especialista dueño | CU-05 |
+
+Errores en JSON `{ "error": "..." }` con códigos 400, 401, 403, 404 y 409. Las violaciones de restricciones de PostgreSQL se traducen a 400 o 409 sin exponer detalles internos.
+
 ## Modelo de datos
 
 <img src="docs/diagramas/base-datos/iuhn_er_v2.png" width="760" alt="Modelo E-R de IUHN">
@@ -207,7 +365,76 @@ flowchart LR
 | Un solo consentimiento vigente por paciente | Índice único parcial `WHERE fecha_revocado IS NULL` |
 | Respuestas válidas y sin duplicados | `CHECK (valor BETWEEN 0 AND 3)` + `UNIQUE (evaluacion_id, escala_id, numero_item)` |
 
-Detalle completo en [`docs/base-datos.md`](docs/base-datos.md) y en el documento [Modelo E-R e implementación](docs/documentos/EQUIPO5_IUHN_modelo_ER_casos_de_uso.pdf).
+Fuente editable en [`db/iuhn_db_v2.dbml`](db/iuhn_db_v2.dbml) (se puede pegar en dbdiagram.io) y esquema en [`db/schema.sql`](db/schema.sql).
+
+
+<details>
+<summary><strong>Las 18 tablas</strong></summary>
+
+| Tabla | Propósito | Columnas principales |
+|---|---|---|
+| usuario | Cuenta de cualquier rol | nombre, correo (único), contrasena_hash, rol, estado_cuenta |
+| paciente | Datos del paciente | fecha_nacimiento |
+| especialista | Perfil profesional | cedula_profesional (única), estado_verificacion, modalidad, direccion, tarifa, tarifa_social, zona_horaria |
+| administrador | Cuenta de revisión | — |
+| consentimiento_datos_salud | Consentimiento expreso | version, fecha_otorgado, fecha_revocado |
+| enfoque | Catálogo de enfoques terapéuticos | nombre (único) |
+| especialista_enfoque | Enfoques por especialista (N:M) | especialista_id, enfoque_id |
+| evaluacion_emocional | Resultado de una evaluación | puntaje_cesd7, puntaje_gad7, riesgo_detectado, nivel_orientativo |
+| preferencias | Paso 1 de la evaluación (1:1) | modalidad, presupuesto_max |
+| preferencias_enfoque | Enfoques de interés (N:M) | preferencias_id, enfoque_id |
+| escala | Catálogo de instrumentos | codigo (CESD7, GAD7, PHQ9_I9), nombre |
+| respuesta | Respuesta a un ítem | escala_id, numero_item, valor |
+| solicitud_verificacion | Historial de verificación | metodo, estado, documento_url, administrador_id, observaciones |
+| recomendacion | Especialistas sugeridos por evaluación (N:M) | compatibilidad_pct, posicion |
+| horario | Bloque de disponibilidad | inicio, fin, estado |
+| cita | Reserva de un horario | paciente_id, horario_id, estado |
+| articulo | Blog (siguiente versión) | autor_id, revisor_id, titulo, contenido, estado |
+| reporte | Reportes entre usuarios (siguiente versión) | reportante_id, reportado_id, administrador_id, motivo, estado |
+
+</details>
+
+<details>
+<summary><strong>Dominios (enums)</strong></summary>
+
+| Dominio | Valores |
+|---|---|
+| rol_t | PACIENTE, ESPECIALISTA, ADMINISTRADOR |
+| estado_cuenta_t | ACTIVA, SUSPENDIDA, BLOQUEADA |
+| modalidad_t | EN_LINEA, PRESENCIAL, AMBAS |
+| estado_verificacion_t | PENDIENTE, VERIFICADO, RECHAZADO |
+| metodo_verificacion_t | CONSULTA_SEP, CODIGO_QR, MANUAL |
+| nivel_orientativo_t | SIN_SINTOMAS_RELEVANTES, SINTOMAS_LEVES, SE_RECOMIENDA_APOYO |
+| estado_horario_t | LIBRE, BLOQUEADO, RESERVADO |
+| estado_cita_t | PENDIENTE, CONFIRMADA, CANCELADA, COMPLETADA |
+| estado_reporte_t | ABIERTO, EN_REVISION, CERRADO |
+| estado_articulo_t | BORRADOR, EN_REVISION, PUBLICADO |
+
+</details>
+
+<details>
+<summary><strong>Evolución del modelo: de la v1 a la v2</strong></summary>
+
+La primera versión del modelo tenía 16 tablas y 9 enums. Se revisó contra el diagrama de clases y el instrumento, y se corrigió así:
+
+| Problema en la v1 | Cambio en la v2 |
+|---|---|
+| `cita.especialista_id` duplicaba `horario.especialista_id` y podía contradecirlo | Se quitó; el especialista se obtiene por `horario` |
+| Nada impedía reservar dos veces el mismo horario | Índice único parcial en `cita(horario_id)` |
+| Horarios sin validar | `CHECK (fin > inicio)` y `EXCLUDE` contra traslapes |
+| Faltaban unicidades en respuestas y recomendaciones | `UNIQUE` compuestos |
+| Faltaban rangos | valor 0–3, compatibilidad 0–100, tarifa ≥ 0, sin autorreporte |
+| Consentimiento con `vigente` sin fecha de revocación | `fecha_revocado` y un solo consentimiento vigente |
+| `timestamp` sin zona horaria | `timestamptz` en todas las fechas |
+| Una cuenta podía tener dos subtipos | `usuario.rol` + FK compuesta `(usuario_id, rol)` |
+| No existía el paso 1 de la evaluación | Tablas `preferencias` y `preferencias_enfoque` |
+| Sin dirección para atención presencial | `especialista.direccion`, obligatoria si es presencial |
+| Estado de verificación solo en el historial | `especialista.estado_verificacion` |
+| Artículo sin revisor | `articulo.revisor_id` |
+
+<img src="docs/diagramas/base-datos/iuhn_db_1.png" width="700" alt="Modelo E-R versión 1">
+
+</details>
 
 ## Decisiones de ingeniería
 
@@ -242,13 +469,15 @@ sequenceDiagram
 
 **Degradación elegante en la verificación.** No existe una API pública estable del Registro Nacional de Profesionistas. El adaptador `consultaSEP` está aislado detrás de una interfaz y, mientras no haya conexión, la solicitud pasa automáticamente a revisión manual.
 
-## Seguridad y privacidad
+## Seguridad, privacidad y ética
 
 - Contraseñas con **bcrypt** (RNF-03); nunca se guardan ni se devuelven en texto plano.
 - **Autorización por rol** en cada endpoint (RNF-10). Las respuestas de una evaluación solo las ven el paciente y el especialista con quien tiene una cita activa; cualquier otro recibe 403. Hay una prueba que lo verifica.
 - **Consentimiento obligatorio y revocable:** sin consentimiento vigente, la API no guarda datos de salud.
 - **Validación en la base y en la API:** los errores de PostgreSQL se traducen a respuestas HTTP claras (409, 400) sin exponer detalles internos.
-- **Sin diagnósticos:** la interfaz siempre muestra "resultado orientativo (no es un diagnóstico)".
+- **Sin diagnósticos:** la interfaz siempre muestra "resultado orientativo (no es un diagnóstico)". La interpretación clínica corresponde al especialista que el paciente elija.
+- **Marco legal:** las respuestas son datos personales sensibles de salud. El diseño sigue la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (2025): aviso de privacidad antes del registro, consentimiento expreso y acceso restringido.
+- **Piloto:** los participantes firman consentimiento informado y sus datos se anonimizan para el análisis.
 
 ## Calidad
 
@@ -268,6 +497,76 @@ cd backend && npm test
 | Motor (4 unitarias) | Desempate por tarifa social, fórmula 70/30, puntos de corte, ítem inverso |
 
 Las pruebas de aceptación corren contra **PostgreSQL real**, no contra simulaciones, porque las reglas más importantes viven en la base. GitHub Actions ejecuta toda la batería y compila el frontend en cada push y pull request.
+
+## Diagramas
+
+Todos están en [`docs/diagramas/`](docs/diagramas/) en PDF, PNG, SVG y PlantUML (`.puml`).
+
+### Diagrama de clases (v2)
+
+38 elementos (29 clases e interfaces y 9 enumeraciones) en 7 paquetes: usuarios, evaluación, verificación, recomendación, citas, contenido y tipos. `Usuario` es abstracta (Paciente, Especialista, Administrador), `Escala` es abstracta (CESD7, GAD7), y la verificación y el correo están detrás de interfaces para poder cambiar de proveedor.
+
+<a href="docs/diagramas/clases/IUHN_diagrama_clases_v2.png"><img src="docs/diagramas/clases/IUHN_diagrama_clases_v2.png" alt="Diagrama de clases v2"></a>
+
+<sub>Versión anterior: [clases v1](docs/diagramas/clases/IUHN_diagrama_clases_v1.png).</sub>
+
+### Diagrama de secuencia: del registro a la cita
+
+Cinco bloques: registro y consentimiento, evaluación con alerta, recomendación, reserva con transacción y confirmación del especialista.
+
+<details>
+<summary>Ver diagrama</summary>
+
+<img src="docs/diagramas/secuencia/IUHN_diagrama_secuencia_v1.png" alt="Diagrama de secuencia">
+
+</details>
+
+### Modelo E-R
+
+| Versión | Archivos |
+|---|---|
+| v2 (implementada) | [PDF](docs/diagramas/base-datos/iuhn_db_2.pdf) · [PNG](docs/diagramas/base-datos/iuhn_er_v2.png) · [DBML](db/iuhn_db_v2.dbml) · [SQL](db/schema.sql) |
+| v1 | [PDF](docs/diagramas/base-datos/iuhn_db_1.pdf) · [PNG](docs/diagramas/base-datos/iuhn_db_1.png) |
+
+## Metodología
+
+Scrum con **8 sprints de 1 semana**. Cada sprint termina con una rebanada vertical integrada (base de datos, API y vista) y demostrable.
+
+| Sprint | Objetivo | Entregable |
+|---|---|---|
+| 1 | Descubrimiento y arquitectura | Documento de arquitectura y modelo de datos |
+| 2 | Diseño y evaluación psicológica | Prototipo de alta fidelidad y especificación de la evaluación |
+| 3 | Cuenta del paciente | Registro, sesión, roles y consentimiento (CU-01) |
+| 4 | Perfil emocional y alerta | Evaluación de 3 pasos con alerta de urgencia (CU-02) |
+| 5 | Especialistas y administración | Especialista verificado visible en el directorio (CU-03) |
+| 6 | Recomendación | Motor de compatibilidad con filtros (CU-04) |
+| 7 | Citas, panel y blog | Flujo completo hasta la cita (CU-05) |
+| 8 | Calidad y cierre | Pruebas de aceptación, estrés y seguridad; MVP desplegado |
+
+**Definición de terminado:**
+
+- Código revisado por otra persona y fusionado a `main`.
+- Pruebas y criterio de aceptación en verde.
+- Desplegado en el entorno de pruebas.
+- Sin contraseñas ni datos sensibles en registros o en el repositorio.
+- Documentación actualizada.
+
+**Control de alcance:** si hay retraso, se recorta primero el blog. Nunca la seguridad, la evaluación ni la alerta de urgencia.
+
+## Alcance, limitaciones y riesgos
+
+- La evaluación es de tamizaje orientativo: no emite diagnósticos ni reemplaza la valoración de un profesional.
+- No atiende emergencias: ante una respuesta de riesgo muestra líneas de crisis y no sustituye a los servicios de emergencia.
+- Chat, pagos reales, videollamada y notificaciones push quedan para una fase 2. La consulta ocurre fuera de la plataforma.
+- El impacto se mide con un grupo piloto; los resultados no se generalizan a la población.
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| La consulta a la SEP no responde o cambia | Alto | Revisión manual por el administrador |
+| Que el paciente tome el resultado como diagnóstico | Alto | Escalas sin modificar y aviso visible de resultado orientativo |
+| Fuga de datos de salud | Alto | Control de acceso por rol, bcrypt, HTTPS y cifrado en reposo |
+| Poca disponibilidad del equipo | Medio | Control de alcance: se recorta primero el blog |
+| Pocos especialistas para el piloto | Medio | Reclutamiento antes del sprint 5 |
 
 ## Ejecutar en local
 
@@ -313,7 +612,7 @@ Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios)
 ├── frontend/src/
 │   └── pages/              registro · evaluación · resultado · reserva · paneles
 ├── db/                     schema.sql y DBML del modelo v2
-├── docs/                   documentos, diagramas y capturas
+├── docs/                   diagramas y capturas
 └── .github/workflows/      CI
 ```
 
@@ -328,26 +627,13 @@ Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios)
 | Validación | Piloto con 10 usuarios: tiempo de búsqueda, verificación al 100 % y al menos 60 % de reservas tras la evaluación |
 | Fase 2 | Chat, videollamada, pagos y notificaciones push |
 
-## Documentación
+## Referencias
 
-Todo el material está en [`docs/`](docs/README.md):
+- Gaitán-Rossi, P., Pérez-Hernández, V., Vilar-Compte, M., & Teruel-Belismelis, G. (2021). Prevalencia mensual de trastorno de ansiedad generalizada durante la pandemia por Covid-19 en México. *Salud Pública de México, 63*(4), 478–485. https://doi.org/10.21149/12257
+- Kroenke, K., Spitzer, R. L., & Williams, J. B. W. (2001). The PHQ-9: Validity of a brief depression severity measure. *Journal of General Internal Medicine, 16*(9), 606–613. https://doi.org/10.1046/j.1525-1497.2001.016009606.x
+- Ley Federal de Protección de Datos Personales en Posesión de los Particulares. Diario Oficial de la Federación, 20 de marzo de 2025 (México).
+- Salinas-Rodríguez, A., et al. (2013). Validation of a cutoff for the Depression Scale of the Center for Epidemiologic Studies, Brief Version (CESD-7). *Salud Pública de México, 55*(3), 267–274. https://doi.org/10.21149/spm.v55i3.7209
+- Spitzer, R. L., Kroenke, K., Williams, J. B. W., & Löwe, B. (2006). A brief measure for assessing generalized anxiety disorder: The GAD-7. *Archives of Internal Medicine, 166*(10), 1092–1097. https://doi.org/10.1001/archinte.166.10.1092
+- Vázquez, J. F. (2024). The mental health provider shortage in the Mexican public sector: 2023 estimates of psychiatrists and psychologists. *Salud Mental, 47*(4), 179–187.
+- World Health Organization. (2021). *Mental health atlas 2020*. https://www.who.int/publications/i/item/9789240036703
 
-- [Protocolo del proyecto](docs/documentos/EQUIPO5_APP_IUHN_corregido.pdf): problema, objetivos, instrumento, metodología Scrum y ética.
-- [Modelo E-R e implementación de los 5 casos de uso](docs/documentos/EQUIPO5_IUHN_modelo_ER_casos_de_uso.pdf).
-- Diagramas de [base de datos](docs/diagramas/base-datos/), de [clases](docs/diagramas/clases/) y de [secuencia](docs/diagramas/secuencia/), en PDF, PNG, SVG y PlantUML.
-
-## Equipo
-
-Equipo 5 · Facultad de Ciencias de la Computación, BUAP · Mentora: Guillermina Sánchez Román.
-
-| Integrante | Rol |
-|---|---|
-| Gian Carlo Amaro Pozos | Scrum Master |
-| Valeria Naomi Durana Cuateta | Product Owner |
-| José Eliseo García Álvarez | Desarrollo |
-| Andrea López Lucero | Desarrollo |
-| Diego Rendón Santos | Desarrollo |
-
----
-
-<sub>Referencias: Vázquez (2024); World Health Organization, Mental Health Atlas 2020 (2021); Salinas-Rodríguez et al. (2013); Spitzer et al. (2006); Gaitán-Rossi et al. (2021); Kroenke et al. (2001). Referencias completas en el protocolo.</sub>
