@@ -1,0 +1,124 @@
+@startuml IUHN_diagrama_secuencia_v1
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #333333
+  LifeLineBorderColor #1F6E5E
+  LifeLineBackgroundColor #E6F2EF
+  ParticipantBorderColor #1F6E5E
+  ParticipantBackgroundColor #E6F2EF
+  ActorBorderColor #1F6E5E
+  ActorBackgroundColor #E6F2EF
+  DatabaseBorderColor #1F6E5E
+  DatabaseBackgroundColor #E6F2EF
+  GroupBorderColor #1F6E5E
+  DividerBackgroundColor #E6F2EF
+  DividerBorderColor #1F6E5E
+}
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #1F6E5E
+}
+title IUHN · Diagrama de secuencia: del registro a la cita (versión 1)
+
+actor Paciente
+participant "Frontend\n(React)" as FE
+participant "API\n(Node/Express)" as API
+participant "MotorRecomendacion" as MR
+database "PostgreSQL" as DB
+participant "ServicioCorreo" as MAIL
+actor Especialista
+
+== 1. Registro y consentimiento ==
+Paciente -> FE : llena registro (nombre, correo, contraseña, fecha_nacimiento)
+FE -> API : POST /auth/registro
+activate API
+API -> DB : SELECT id FROM usuario WHERE correo = ?
+DB --> API : sin resultados
+API -> DB : BEGIN
+API -> DB : INSERT usuario (estado_cuenta = ACTIVA)
+API -> DB : INSERT paciente (usuario_id, fecha_nacimiento)
+API -> DB : INSERT consentimiento_datos_salud\n(paciente_id, fecha_otorgado, version, vigente = true)
+API -> DB : COMMIT
+API --> FE : 201 + token de sesión
+deactivate API
+FE --> Paciente : cuenta creada
+
+== 2. Evaluación emocional ==
+Paciente -> FE : contesta CES-D 7, GAD-7 e ítem 9 del PHQ-9
+FE -> API : POST /evaluaciones (15 respuestas)
+activate API
+API -> DB : SELECT vigente FROM consentimiento_datos_salud\nWHERE paciente_id = ?
+DB --> API : vigente = true
+API -> DB : SELECT id, codigo FROM escala
+DB --> API : CESD7, GAD7, PHQ9_I9
+API -> API : calcular puntaje_cesd7, puntaje_gad7,\nriesgo_detectado y nivel_orientativo
+API -> DB : BEGIN
+API -> DB : INSERT evaluacion_emocional
+API -> DB : INSERT respuesta x15 (evaluacion_id, escala_id, numero_item, valor)
+API -> DB : COMMIT
+alt riesgo_detectado = true
+  API --> FE : resultado + alerta de urgencia
+  FE --> Paciente : Línea de la Vida 800 911 2000 / 911
+else sin riesgo
+  API --> FE : resultado (nivel_orientativo)
+  FE --> Paciente : muestra resultado orientativo
+end
+deactivate API
+
+== 3. Recomendación de especialistas ==
+Paciente -> FE : ver especialistas recomendados
+FE -> API : GET /evaluaciones/{id}/recomendaciones
+activate API
+API -> MR : recomendar(evaluacion)
+activate MR
+MR -> DB : SELECT especialista + especialista_enfoque + enfoque\nWHERE verificación aprobada (solicitud_verificacion.estado = VERIFICADO)
+DB --> MR : especialistas candidatos
+MR -> MR : calcular compatibilidad_pct,\nordenar (empate: tarifa_social primero)
+MR -> DB : INSERT recomendacion\n(evaluacion_id, especialista_id, compatibilidad_pct, posicion, fecha)
+MR --> API : lista ordenada
+deactivate MR
+API --> FE : recomendaciones
+deactivate API
+FE --> Paciente : muestra especialistas con % de compatibilidad
+
+== 4. Reserva de cita ==
+Paciente -> FE : elige especialista
+FE -> API : GET /especialistas/{id}/horarios
+API -> DB : SELECT horario WHERE especialista_id = ?\nAND estado = LIBRE AND inicio > now()
+DB --> API : horarios libres
+API --> FE : horarios (en zona_horaria del especialista)
+Paciente -> FE : elige horario
+FE -> API : POST /citas (horario_id)
+activate API
+API -> DB : BEGIN
+API -> DB : SELECT * FROM horario WHERE id = ? FOR UPDATE
+alt estado = LIBRE
+  API -> DB : UPDATE horario SET estado = RESERVADO
+  API -> DB : INSERT cita (paciente_id, especialista_id,\nhorario_id, estado = PENDIENTE, fecha_creacion)
+  API -> DB : COMMIT
+  API -> MAIL : enviarCorreo(especialista, "Nueva cita")
+  API --> FE : 201 cita PENDIENTE
+  FE --> Paciente : cita solicitada
+else horario ya ocupado
+  API -> DB : ROLLBACK
+  API --> FE : 409 horario no disponible
+  FE --> Paciente : elige otro horario
+end
+deactivate API
+
+== 5. Confirmación del especialista ==
+MAIL -> Especialista : correo de nueva cita
+Especialista -> FE : confirma la cita
+FE -> API : PATCH /citas/{id} (estado = CONFIRMADA)
+activate API
+API -> DB : UPDATE cita SET estado = CONFIRMADA\nWHERE id = ? AND especialista_id = ?
+API -> MAIL : enviarCorreo(paciente, "Cita confirmada")
+API --> FE : 200
+deactivate API
+MAIL -> Paciente : correo de confirmación
+
+@enduml

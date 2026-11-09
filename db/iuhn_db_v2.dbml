@@ -1,0 +1,232 @@
+// IUHN · Base de datos v2 (PostgreSQL)
+// Pegar en https://dbdiagram.io para obtener el diagrama con el mismo formato.
+
+Project IUHN {
+  database_type: 'PostgreSQL'
+}
+
+// ---------- Enums ----------
+Enum rol_t {
+  PACIENTE
+  ESPECIALISTA
+  ADMINISTRADOR
+}
+
+Enum estado_cuenta_t {
+  ACTIVA
+  SUSPENDIDA
+  BLOQUEADA
+}
+
+Enum modalidad_t {
+  EN_LINEA
+  PRESENCIAL
+  AMBAS
+}
+
+Enum estado_verificacion_t {
+  PENDIENTE
+  VERIFICADO
+  RECHAZADO
+}
+
+Enum metodo_verificacion_t {
+  CONSULTA_SEP
+  CODIGO_QR
+  MANUAL
+}
+
+Enum nivel_orientativo_t {
+  SIN_SINTOMAS_RELEVANTES
+  SINTOMAS_LEVES
+  SE_RECOMIENDA_APOYO
+}
+
+Enum estado_horario_t {
+  LIBRE
+  BLOQUEADO
+  RESERVADO
+}
+
+Enum estado_cita_t {
+  PENDIENTE
+  CONFIRMADA
+  CANCELADA
+  COMPLETADA
+}
+
+Enum estado_reporte_t {
+  ABIERTO
+  EN_REVISION
+  CERRADO
+}
+
+Enum estado_articulo_t {
+  BORRADOR
+  EN_REVISION
+  PUBLICADO
+}
+
+// ---------- Usuarios ----------
+Table usuario {
+  id integer [pk, increment]
+  nombre varchar(120) [not null]
+  correo varchar(255) [not null, unique]
+  contrasena_hash varchar(255) [not null]
+  rol rol_t [not null, note: 'Determina la única tabla de subtipo permitida']
+  fecha_registro timestamptz [not null, default: `now()`]
+  estado_cuenta estado_cuenta_t [not null, default: 'ACTIVA']
+}
+
+Table paciente {
+  usuario_id integer [pk, ref: - usuario.id]
+  fecha_nacimiento date [not null]
+}
+
+Table especialista {
+  usuario_id integer [pk, ref: - usuario.id]
+  cedula_profesional varchar(20) [not null, unique]
+  estado_verificacion estado_verificacion_t [not null, default: 'PENDIENTE', note: 'Estado actual; el historial está en solicitud_verificacion']
+  modalidad modalidad_t [not null]
+  direccion varchar(255) [note: 'Obligatoria si modalidad es PRESENCIAL o AMBAS']
+  tarifa decimal(10,2) [not null, note: 'CHECK tarifa >= 0']
+  tarifa_social boolean [not null, default: false]
+  zona_horaria varchar(50) [not null, default: 'America/Mexico_City']
+}
+
+Table administrador {
+  usuario_id integer [pk, ref: - usuario.id]
+}
+
+Table consentimiento_datos_salud {
+  id integer [pk, increment]
+  paciente_id integer [not null, ref: > paciente.usuario_id]
+  version varchar(20) [not null]
+  fecha_otorgado timestamptz [not null, default: `now()`]
+  fecha_revocado timestamptz [note: 'NULL = vigente']
+}
+
+Table reporte {
+  id integer [pk, increment]
+  reportante_id integer [not null, ref: > usuario.id]
+  reportado_id integer [not null, ref: > usuario.id, note: 'CHECK reportante_id <> reportado_id']
+  administrador_id integer [ref: > administrador.usuario_id]
+  motivo text [not null]
+  estado estado_reporte_t [not null, default: 'ABIERTO']
+  fecha timestamptz [not null, default: `now()`]
+}
+
+// ---------- Enfoques ----------
+Table enfoque {
+  id integer [pk, increment]
+  nombre varchar(80) [not null, unique]
+}
+
+Table especialista_enfoque {
+  especialista_id integer [not null, ref: > especialista.usuario_id]
+  enfoque_id integer [not null, ref: > enfoque.id]
+
+  indexes {
+    (especialista_id, enfoque_id) [pk]
+  }
+}
+
+// ---------- Evaluación ----------
+Table evaluacion_emocional {
+  id integer [pk, increment]
+  paciente_id integer [not null, ref: > paciente.usuario_id]
+  fecha timestamptz [not null, default: `now()`]
+  puntaje_cesd7 integer [note: 'Derivado de respuesta; se guarda para consulta rápida']
+  puntaje_gad7 integer [note: 'Derivado de respuesta; se guarda para consulta rápida']
+  riesgo_detectado boolean [not null, default: false, note: 'Ítem 9 del PHQ-9 > 0']
+  nivel_orientativo nivel_orientativo_t
+}
+
+Table preferencias {
+  id integer [pk, increment]
+  evaluacion_id integer [not null, unique, ref: - evaluacion_emocional.id]
+  modalidad modalidad_t
+  presupuesto_max decimal(10,2) [note: 'Filtro opcional; CHECK presupuesto_max >= 0']
+}
+
+Table preferencias_enfoque {
+  preferencias_id integer [not null, ref: > preferencias.id]
+  enfoque_id integer [not null, ref: > enfoque.id]
+
+  indexes {
+    (preferencias_id, enfoque_id) [pk]
+  }
+}
+
+Table escala {
+  id integer [pk, increment]
+  codigo varchar(20) [not null, unique, note: 'CESD7, GAD7, PHQ9_I9']
+  nombre varchar(100) [not null]
+}
+
+Table respuesta {
+  id integer [pk, increment]
+  evaluacion_id integer [not null, ref: > evaluacion_emocional.id]
+  escala_id integer [not null, ref: > escala.id]
+  numero_item integer [not null]
+  valor integer [not null, note: 'CHECK valor BETWEEN 0 AND 3']
+
+  indexes {
+    (evaluacion_id, escala_id, numero_item) [unique]
+  }
+}
+
+// ---------- Verificación ----------
+Table solicitud_verificacion {
+  id integer [pk, increment]
+  especialista_id integer [not null, ref: > especialista.usuario_id]
+  administrador_id integer [ref: > administrador.usuario_id]
+  metodo metodo_verificacion_t [not null]
+  estado estado_verificacion_t [not null, default: 'PENDIENTE']
+  documento_url varchar(500)
+  fecha timestamptz [not null, default: `now()`]
+  observaciones text
+}
+
+// ---------- Recomendación ----------
+Table recomendacion {
+  id integer [pk, increment]
+  evaluacion_id integer [not null, ref: > evaluacion_emocional.id]
+  especialista_id integer [not null, ref: > especialista.usuario_id]
+  compatibilidad_pct decimal(5,2) [not null, note: 'CHECK BETWEEN 0 AND 100']
+  posicion integer [not null, note: 'CHECK posicion >= 1']
+  fecha timestamptz [not null, default: `now()`]
+
+  indexes {
+    (evaluacion_id, especialista_id) [unique]
+    (evaluacion_id, posicion) [unique]
+  }
+}
+
+// ---------- Citas ----------
+Table horario {
+  id integer [pk, increment]
+  especialista_id integer [not null, ref: > especialista.usuario_id]
+  inicio timestamptz [not null]
+  fin timestamptz [not null, note: 'CHECK fin > inicio; EXCLUDE sin traslapes por especialista']
+  estado estado_horario_t [not null, default: 'LIBRE']
+}
+
+Table cita {
+  id integer [pk, increment]
+  paciente_id integer [not null, ref: > paciente.usuario_id]
+  horario_id integer [not null, ref: > horario.id, note: 'Único mientras estado <> CANCELADA. El especialista se obtiene por horario']
+  estado estado_cita_t [not null, default: 'PENDIENTE']
+  fecha_creacion timestamptz [not null, default: `now()`]
+}
+
+// ---------- Contenido ----------
+Table articulo {
+  id integer [pk, increment]
+  autor_id integer [not null, ref: > especialista.usuario_id]
+  revisor_id integer [ref: > administrador.usuario_id, note: 'Admin que aprueba al pasar de EN_REVISION a PUBLICADO']
+  titulo varchar(200) [not null]
+  contenido text [not null]
+  fecha_publicacion date
+  estado estado_articulo_t [not null, default: 'BORRADOR']
+}

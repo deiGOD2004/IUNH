@@ -1,0 +1,55 @@
+:root { --verde: #1f6e5e; --verde-claro: #e6f2ef; --texto: #1d2724; --gris: #5d6b67; --rojo: #b3261e; --fondo: #f7faf9; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--texto); background: var(--fondo); }
+.barra { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #fff; border-bottom: 1px solid #dde7e4; }
+.barra nav { display: flex; gap: 16px; align-items: center; }
+.barra a { color: var(--verde); text-decoration: none; }
+.marca { font-weight: 800; font-size: 1.3rem; letter-spacing: .04em; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+h2 { margin-top: 0; }
+.tarjeta { background: #fff; border: 1px solid #dde7e4; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.angosta { max-width: 460px; margin: 0 auto; }
+label { display: block; margin-bottom: 12px; font-size: .95rem; }
+input, select { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; border: 1px solid #c4d3cf; border-radius: 8px; font: inherit; }
+.check { display: flex; gap: 8px; align-items: flex-start; }
+.check input { width: auto; margin-top: 3px; }
+fieldset { border: 1px solid #dde7e4; border-radius: 8px; margin: 0 0 12px; }
+.boton { display: inline-block; background: var(--verde); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; cursor: pointer; text-decoration: none; }
+.boton:disabled { opacity: .5; cursor: not-allowed; }
+.boton.secundario { background: var(--verde-claro); color: var(--verde); }
+.boton.peligro { background: var(--rojo); }
+.enlace { background: none; border: 0; color: var(--verde); cursor: pointer; font: inherit; text-decoration: underline; }
+.fila { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.fila input, .fila select { width: auto; }
+.nota { color: var(--gris); font-size: .9rem; }
+.error { color: var(--rojo); }
+.exito { color: var(--verde); font-weight: 600; }
+.aviso { background: var(--verde-claro); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: .9rem; }
+.portada { text-align: center; padding: 48px 0; }
+.portada .fila { justify-content: center; }
+.pasos { display: flex; gap: 12px; list-style: none; padding: 0; margin: 0 0 20px; flex-wrap: wrap; }
+.pasos li { color: var(--gris); } .pasos li.activo { color: var(--verde); font-weight: 700; }
+.instr { font-weight: 600; }
+.item { border-top: 1px solid #eef3f1; padding: 10px 0; }
+.item p { margin: 0 0 6px; }
+.opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.opciones label { margin: 0; border: 1px solid #c4d3cf; border-radius: 8px; padding: 8px; font-size: .85rem; cursor: pointer; }
+.opciones label.sel { border-color: var(--verde); background: var(--verde-claro); }
+.opciones input { display: none; }
+.alerta { border-color: var(--rojo); text-align: center; }
+.telefono { display: block; font-size: 1.4rem; font-weight: 700; color: var(--rojo); margin: 10px 0; }
+.nivel h2 { color: var(--verde); }
+.nivel.SE_RECOMIENDA_APOYO h2 { color: #9a5b00; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.especialista { position: relative; margin: 0; }
+.especialista h4 { margin: 0 56px 6px 0; }
+.pct { position: absolute; top: 16px; right: 16px; font-size: 1.2rem; font-weight: 800; color: var(--verde); }
+.etiqueta { background: var(--verde-claro); color: var(--verde); border-radius: 999px; padding: 2px 8px; font-size: .8rem; }
+.horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.horario { background: #fff; border: 1px solid var(--verde); color: var(--verde); border-radius: 8px; padding: 10px; cursor: pointer; font: inherit; }
+.tabla { width: 100%; border-collapse: collapse; }
+.tabla td, .tabla th { text-align: left; padding: 8px; border-bottom: 1px solid #eef3f1; }
+.estado { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef3f1; }
+.estado.CONFIRMADA, .estado.VERIFICADO { background: var(--verde-claro); color: var(--verde); }
+.estado.CANCELADA, .estado.RECHAZADO { background: #fbe9e7; color: var(--rojo); }
+.lista { padding-left: 18px; }
