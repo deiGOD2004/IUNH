@@ -9,7 +9,7 @@
   <img alt="Node" src="https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
-  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-11%20pasan-1F6E5E">
+  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-12%20pasan-1F6E5E">
 </p>
 
 <p align="center">
@@ -207,9 +207,9 @@ El PHQ-9 completo se descartó como instrumento principal porque su validación 
 | Caso de uso | Actor | Sprint | Tablas |
 |---|---|---|---|
 | CU-01 Registrarse con consentimiento e iniciar sesión | Paciente | 3 | usuario, paciente, consentimiento_datos_salud |
-| CU-02 Contestar la evaluación emocional | Paciente | 4 | evaluacion_emocional, preferencias, preferencias_enfoque, respuesta, escala |
+| CU-02 Contestar la evaluación emocional | Paciente | 4 | consentimiento_datos_salud, evaluacion_emocional, respuesta, escala |
 | CU-03 Verificar la cédula del especialista | Especialista, Administrador | 5 | especialista, especialista_enfoque, solicitud_verificacion |
-| CU-04 Recibir especialistas recomendados | Paciente | 6 | recomendacion, especialista, preferencias |
+| CU-04 Recibir especialistas recomendados | Paciente | 6 | recomendacion, especialista, especialista_enfoque, solicitud_verificacion |
 | CU-05 Reservar una cita | Paciente, Especialista | 7 | horario, cita |
 
 <details>
@@ -236,7 +236,7 @@ El PHQ-9 completo se descartó como instrumento principal porque su validación 
   2. CESD-7 + ítem de riesgo.
   3. GAD-7.
   4. El sistema calcula los puntajes (el ítem 6 del CESD-7 es inverso) y asigna el nivel orientativo.
-  5. Guarda evaluación, preferencias y 15 respuestas en una transacción.
+  5. En una transacción guarda la evaluación y sus 15 respuestas, y genera las recomendaciones (CU-04) con las preferencias del paso 1. Las preferencias no se guardan como tabla.
 - **Flujos alternos:** ítem de riesgo positivo → la evaluación se interrumpe, se guarda con `riesgo_detectado = true` y se muestra la alerta con la Línea de la Vida y el 911; sin consentimiento → 403; respuestas incompletas → 400.
 - **Código:** `backend/src/routes/evaluaciones.js`, `backend/src/services/escalas.js`, `frontend/src/pages/Evaluacion.jsx`.
 
@@ -249,7 +249,7 @@ El PHQ-9 completo se descartó como instrumento principal porque su validación 
 - **Flujo principal:**
   1. El especialista envía su solicitud (código QR, documento o consulta SEP).
   2. El administrador revisa las pendientes y coteja la cédula.
-  3. Al aprobar, la solicitud y `especialista.estado_verificacion` pasan a VERIFICADO en la misma transacción.
+  3. Al aprobar, la solicitud pasa a VERIFICADO. El modelo no guarda un estado en `especialista`: un especialista está verificado si tiene al menos una solicitud aprobada.
   4. El perfil aparece en el directorio y en las recomendaciones.
 - **Flujos alternos:** rechazo con motivo obligatorio; solicitud pendiente duplicada → 409; consulta SEP sin servicio → pasa a revisión manual; quien no es administrador → 403.
 - **Código:** `backend/src/routes/verificacion.js`, `frontend/src/pages/PanelAdmin.jsx`.
@@ -265,7 +265,7 @@ El PHQ-9 completo se descartó como instrumento principal porque su validación 
   2. Aplica el filtro de presupuesto; la tarifa social siempre pasa.
   3. Calcula la compatibilidad (70 % enfoque + 30 % modalidad).
   4. Ordena: compatibilidad, luego tarifa social, luego tarifa más baja.
-  5. Guarda hasta 10 recomendaciones; al volver se muestran las mismas.
+  5. Guarda hasta 10 recomendaciones al crear la evaluación; al consultarlas se devuelven en el mismo orden.
 - **Flujos alternos:** sin resultados → se sugiere quitar el presupuesto; evaluación ajena → 403.
 - **Código:** `backend/src/services/motorRecomendacion.js`, `frontend/src/pages/Resultado.jsx`.
 
@@ -277,7 +277,7 @@ El PHQ-9 completo se descartó como instrumento principal porque su validación 
 - **Precondición:** especialista verificado con horarios libres futuros.
 - **Flujo principal:**
   1. El paciente elige un horario.
-  2. El sistema bloquea la fila (`SELECT … FOR UPDATE`), comprueba que siga libre, la marca RESERVADO y crea la cita PENDIENTE.
+  2. El sistema bloquea la fila (`SELECT … FOR UPDATE`), comprueba que siga libre, la marca RESERVADO y crea la cita PENDIENTE con el especialista del horario.
   3. Tras el COMMIT, avisa por correo al especialista.
   4. El especialista confirma la cita y el paciente recibe un correo.
 - **Flujos alternos:** reserva simultánea → solo una gana y la otra recibe 409; cancelación → la cita pasa a CANCELADA y el horario vuelve a LIBRE; falla del correo → la reserva se conserva.
@@ -304,7 +304,7 @@ flowchart LR
       S3[[verificacion SEP]]
       S4[[correo]]
     end
-    DB[(PostgreSQL 16<br/>18 tablas · 10 enums)]
+    DB[(PostgreSQL 16<br/>16 tablas · 9 enums)]
     SMTP[(SMTP)]
 
     UI -- HTTPS / JSON --> AUTH
@@ -352,44 +352,44 @@ Errores en JSON `{ "error": "..." }` con códigos 400, 401, 403, 404 y 409. Las 
 
 ## Modelo de datos
 
-<img src="docs/diagramas/base-datos/iuhn_er_v2.png" width="760" alt="Modelo E-R de IUHN">
+<img src="docs/diagramas/base-datos/iuhn_db_1.png" width="760" alt="Modelo E-R de IUHN">
 
-- **Herencia por subtipo:** la tabla `usuario` se especializa en `paciente`, `especialista` o `administrador`. La llave foránea compuesta `(usuario_id, rol)` garantiza que una cuenta tenga un solo subtipo.
+16 tablas y 9 dominios enumerados en PostgreSQL. Fuente editable en [`db/iuhn_db.dbml`](db/iuhn_db.dbml) (se puede pegar en dbdiagram.io) y esquema en [`db/schema.sql`](db/schema.sql).
+
+- **Herencia por subtipo:** la tabla `usuario` se especializa en `paciente`, `especialista` o `administrador`, cuya llave primaria es a la vez llave foránea a `usuario`. El rol no es una columna: se deduce de la tabla de subtipo donde aparece la cuenta.
 - **Datos de salud separados:** consentimiento, evaluación y respuestas viven en tablas propias, con historial.
-- **Integridad en la base, no solo en el código:** las reglas críticas las impone PostgreSQL aunque la API tenga un error.
+- **Estado derivado en vez de duplicado:** un especialista está verificado si tiene una `solicitud_verificacion` aprobada, así que no hay dos fuentes de verdad.
+- **Fechas en UTC:** las columnas `timestamp` se guardan en UTC y cada especialista tiene su `zona_horaria` para mostrar los horarios.
 
-| Regla de negocio | Cómo la garantiza la base |
+| Regla de negocio | Dónde se garantiza |
 |---|---|
-| Un horario tiene a lo más una cita activa | Índice único parcial `cita(horario_id) WHERE estado <> 'CANCELADA'` |
-| Un especialista no puede tener horarios encimados | `EXCLUDE USING gist (especialista_id WITH =, tstzrange(inicio, fin) WITH &&)` |
-| Un solo consentimiento vigente por paciente | Índice único parcial `WHERE fecha_revocado IS NULL` |
-| Respuestas válidas y sin duplicados | `CHECK (valor BETWEEN 0 AND 3)` + `UNIQUE (evaluacion_id, escala_id, numero_item)` |
-
-Fuente editable en [`db/iuhn_db_v2.dbml`](db/iuhn_db_v2.dbml) (se puede pegar en dbdiagram.io) y esquema en [`db/schema.sql`](db/schema.sql).
-
+| Un horario tiene a lo más una cita activa | Transacción con `SELECT … FOR UPDATE` sobre el horario y comprobación de `estado = 'LIBRE'` |
+| `cita.especialista_id` coincide con el horario | La API lo copia del horario bloqueado; nunca lo recibe del cliente |
+| Un especialista no puede tener horarios encimados | Transacción que bloquea al especialista y busca traslapes antes de insertar |
+| Solo se guardan datos de salud con consentimiento | La API exige un `consentimiento_datos_salud` con `vigente = true` |
+| Respuestas válidas | La API valida 0–3 por ítem y el número de ítems por escala |
+| Correo, cédula, código de escala y enfoque únicos | Restricciones `UNIQUE` de la base |
 
 <details>
-<summary><strong>Las 18 tablas</strong></summary>
+<summary><strong>Las 16 tablas</strong></summary>
 
 | Tabla | Propósito | Columnas principales |
 |---|---|---|
-| usuario | Cuenta de cualquier rol | nombre, correo (único), contrasena_hash, rol, estado_cuenta |
+| usuario | Cuenta de cualquier rol | nombre, correo (único), contrasena_hash, fecha_registro, estado_cuenta |
 | paciente | Datos del paciente | fecha_nacimiento |
-| especialista | Perfil profesional | cedula_profesional (única), estado_verificacion, modalidad, direccion, tarifa, tarifa_social, zona_horaria |
+| especialista | Perfil profesional | cedula_profesional (única), modalidad, tarifa, tarifa_social, zona_horaria |
 | administrador | Cuenta de revisión | — |
-| consentimiento_datos_salud | Consentimiento expreso | version, fecha_otorgado, fecha_revocado |
+| consentimiento_datos_salud | Consentimiento expreso | paciente_id, fecha_otorgado, version, vigente |
 | enfoque | Catálogo de enfoques terapéuticos | nombre (único) |
 | especialista_enfoque | Enfoques por especialista (N:M) | especialista_id, enfoque_id |
 | evaluacion_emocional | Resultado de una evaluación | puntaje_cesd7, puntaje_gad7, riesgo_detectado, nivel_orientativo |
-| preferencias | Paso 1 de la evaluación (1:1) | modalidad, presupuesto_max |
-| preferencias_enfoque | Enfoques de interés (N:M) | preferencias_id, enfoque_id |
 | escala | Catálogo de instrumentos | codigo (CESD7, GAD7, PHQ9_I9), nombre |
 | respuesta | Respuesta a un ítem | escala_id, numero_item, valor |
 | solicitud_verificacion | Historial de verificación | metodo, estado, documento_url, administrador_id, observaciones |
 | recomendacion | Especialistas sugeridos por evaluación (N:M) | compatibilidad_pct, posicion |
 | horario | Bloque de disponibilidad | inicio, fin, estado |
 | cita | Reserva de un horario | paciente_id, horario_id, estado |
-| articulo | Blog (siguiente versión) | autor_id, revisor_id, titulo, contenido, estado |
+| articulo | Blog (siguiente versión) | autor_id, titulo, contenido, fecha_publicacion, estado |
 | reporte | Reportes entre usuarios (siguiente versión) | reportante_id, reportado_id, administrador_id, motivo, estado |
 
 </details>
@@ -399,7 +399,6 @@ Fuente editable en [`db/iuhn_db_v2.dbml`](db/iuhn_db_v2.dbml) (se puede pegar en
 
 | Dominio | Valores |
 |---|---|
-| rol_t | PACIENTE, ESPECIALISTA, ADMINISTRADOR |
 | estado_cuenta_t | ACTIVA, SUSPENDIDA, BLOQUEADA |
 | modalidad_t | EN_LINEA, PRESENCIAL, AMBAS |
 | estado_verificacion_t | PENDIENTE, VERIFICADO, RECHAZADO |
@@ -412,33 +411,9 @@ Fuente editable en [`db/iuhn_db_v2.dbml`](db/iuhn_db_v2.dbml) (se puede pegar en
 
 </details>
 
-<details>
-<summary><strong>Evolución del modelo: de la v1 a la v2</strong></summary>
-
-La primera versión del modelo tenía 16 tablas y 9 enums. Se revisó contra el diagrama de clases y el instrumento, y se corrigió así:
-
-| Problema en la v1 | Cambio en la v2 |
-|---|---|
-| `cita.especialista_id` duplicaba `horario.especialista_id` y podía contradecirlo | Se quitó; el especialista se obtiene por `horario` |
-| Nada impedía reservar dos veces el mismo horario | Índice único parcial en `cita(horario_id)` |
-| Horarios sin validar | `CHECK (fin > inicio)` y `EXCLUDE` contra traslapes |
-| Faltaban unicidades en respuestas y recomendaciones | `UNIQUE` compuestos |
-| Faltaban rangos | valor 0–3, compatibilidad 0–100, tarifa ≥ 0, sin autorreporte |
-| Consentimiento con `vigente` sin fecha de revocación | `fecha_revocado` y un solo consentimiento vigente |
-| `timestamp` sin zona horaria | `timestamptz` en todas las fechas |
-| Una cuenta podía tener dos subtipos | `usuario.rol` + FK compuesta `(usuario_id, rol)` |
-| No existía el paso 1 de la evaluación | Tablas `preferencias` y `preferencias_enfoque` |
-| Sin dirección para atención presencial | `especialista.direccion`, obligatoria si es presencial |
-| Estado de verificación solo en el historial | `especialista.estado_verificacion` |
-| Artículo sin revisor | `articulo.revisor_id` |
-
-<img src="docs/diagramas/base-datos/iuhn_db_1.png" width="700" alt="Modelo E-R versión 1">
-
-</details>
-
 ## Decisiones de ingeniería
 
-**Reserva atómica con dos capas de defensa.** Dos pacientes pueden pulsar el mismo horario en el mismo milisegundo. La API bloquea la fila con `SELECT … FOR UPDATE` dentro de una transacción, y además la base tiene un índice único parcial que rechaza una segunda cita activa. Hay una prueba que lanza las dos reservas en paralelo y comprueba que exactamente una gana (201) y la otra recibe 409.
+**Reserva atómica.** Dos pacientes pueden pulsar el mismo horario en el mismo milisegundo. La API bloquea la fila del horario con `SELECT … FOR UPDATE` dentro de una transacción: la segunda petición espera, encuentra el horario ya RESERVADO y recibe 409. Hay una prueba que lanza las dos reservas en paralelo y comprueba que exactamente una gana (201).
 
 ```mermaid
 sequenceDiagram
@@ -461,7 +436,9 @@ sequenceDiagram
 
 **El correo va después del COMMIT.** Si el servidor de correo falla, la cita no se pierde: el aviso es secundario y la reserva es la fuente de verdad.
 
-**La cita no guarda al especialista.** La versión 1 del modelo repetía `especialista_id` en `cita` y en `horario`, lo que permitía datos contradictorios. Se eliminó la redundancia: el especialista se obtiene por `cita → horario`.
+**Un solo origen para el especialista de la cita.** `cita` guarda `especialista_id` para consultar rápido las citas de cada especialista, pero ese valor nunca viene del cliente: la API lo copia del horario que acaba de bloquear, así que no puede contradecir a `horario.especialista_id`. Una prueba lo comprueba.
+
+**Preferencias sin tabla.** Las preferencias del paso 1 solo sirven para ordenar especialistas. Se usan al crear la evaluación para generar las recomendaciones, que sí se guardan con su porcentaje y posición.
 
 **Ética en los instrumentos clínicos.** El equipo no crea ni modifica escalas: usa CESD-7 y GAD-7 tal como fueron validadas, con sus puntos de corte publicados. El nivel "síntomas leves" usa la banda 5–9 publicada del GAD-7 y no inventa cortes para el CESD-7.
 
@@ -474,7 +451,7 @@ sequenceDiagram
 - Contraseñas con **bcrypt** (RNF-03); nunca se guardan ni se devuelven en texto plano.
 - **Autorización por rol** en cada endpoint (RNF-10). Las respuestas de una evaluación solo las ven el paciente y el especialista con quien tiene una cita activa; cualquier otro recibe 403. Hay una prueba que lo verifica.
 - **Consentimiento obligatorio y revocable:** sin consentimiento vigente, la API no guarda datos de salud.
-- **Validación en la base y en la API:** los errores de PostgreSQL se traducen a respuestas HTTP claras (409, 400) sin exponer detalles internos.
+- **Validación en la API y en la base:** la API valida cada entrada y los errores de PostgreSQL se traducen a respuestas HTTP claras (409, 400) sin exponer detalles internos.
 - **Sin diagnósticos:** la interfaz siempre muestra "resultado orientativo (no es un diagnóstico)". La interpretación clínica corresponde al especialista que el paciente elija.
 - **Marco legal:** las respuestas son datos personales sensibles de salud. El diseño sigue la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (2025): aviso de privacidad antes del registro, consentimiento expreso y acceso restringido.
 - **Piloto:** los participantes firman consentimiento informado y sus datos se anonimizan para el análisis.
@@ -493,22 +470,21 @@ cd backend && npm test
 | CU-02 Consentimiento | Sin consentimiento vigente responde 403 y no guarda nada |
 | CU-03 Verificación | Una solicitud a la vez, solo el administrador aprueba, visible después |
 | CU-04 Recomendación | Solo verificados, filtro de presupuesto, orden por compatibilidad, sin duplicados |
-| CU-05 Reserva | Dos reservas simultáneas (una gana), correo, confirmación, RNF-10, cancelar libera el horario |
+| CU-05 Reserva | Dos reservas simultáneas (una gana), especialista de la cita = el del horario, correo, confirmación, RNF-10, cancelar libera el horario |
+| Agenda | Rechaza horarios encimados (409) y con fin antes del inicio (400) |
 | Motor (4 unitarias) | Desempate por tarifa social, fórmula 70/30, puntos de corte, ítem inverso |
 
-Las pruebas de aceptación corren contra **PostgreSQL real**, no contra simulaciones, porque las reglas más importantes viven en la base. GitHub Actions ejecuta toda la batería y compila el frontend en cada push y pull request.
+Las pruebas de aceptación corren contra **PostgreSQL real**, no contra simulaciones, porque las transacciones y los bloqueos son parte de la lógica. GitHub Actions ejecuta toda la batería y compila el frontend en cada push y pull request.
 
 ## Diagramas
 
 Todos están en [`docs/diagramas/`](docs/diagramas/) en PDF, PNG, SVG y PlantUML (`.puml`).
 
-### Diagrama de clases (v2)
+### Diagrama de clases
 
 38 elementos (29 clases e interfaces y 9 enumeraciones) en 7 paquetes: usuarios, evaluación, verificación, recomendación, citas, contenido y tipos. `Usuario` es abstracta (Paciente, Especialista, Administrador), `Escala` es abstracta (CESD7, GAD7), y la verificación y el correo están detrás de interfaces para poder cambiar de proveedor.
 
-<a href="docs/diagramas/clases/IUHN_diagrama_clases_v2.png"><img src="docs/diagramas/clases/IUHN_diagrama_clases_v2.png" alt="Diagrama de clases v2"></a>
-
-<sub>Versión anterior: [clases v1](docs/diagramas/clases/IUHN_diagrama_clases_v1.png).</sub>
+<a href="docs/diagramas/clases/IUHN_diagrama_clases.png"><img src="docs/diagramas/clases/IUHN_diagrama_clases.png" alt="Diagrama de clases"></a>
 
 ### Diagrama de secuencia: del registro a la cita
 
@@ -517,16 +493,13 @@ Cinco bloques: registro y consentimiento, evaluación con alerta, recomendación
 <details>
 <summary>Ver diagrama</summary>
 
-<img src="docs/diagramas/secuencia/IUHN_diagrama_secuencia_v1.png" alt="Diagrama de secuencia">
+<img src="docs/diagramas/secuencia/IUHN_diagrama_secuencia.png" alt="Diagrama de secuencia">
 
 </details>
 
 ### Modelo E-R
 
-| Versión | Archivos |
-|---|---|
-| v2 (implementada) | [PDF](docs/diagramas/base-datos/iuhn_db_2.pdf) · [PNG](docs/diagramas/base-datos/iuhn_er_v2.png) · [DBML](db/iuhn_db_v2.dbml) · [SQL](db/schema.sql) |
-| v1 | [PDF](docs/diagramas/base-datos/iuhn_db_1.pdf) · [PNG](docs/diagramas/base-datos/iuhn_db_1.png) |
+[PDF](docs/diagramas/base-datos/iuhn_db_1.pdf) · [PNG](docs/diagramas/base-datos/iuhn_db_1.png) · [DBML](db/iuhn_db.dbml) · [SQL](db/schema.sql)
 
 ## Metodología
 
@@ -611,7 +584,7 @@ Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios)
 │   └── test/               aceptación (BD real) y unitarias
 ├── frontend/src/
 │   └── pages/              registro · evaluación · resultado · reserva · paneles
-├── db/                     schema.sql y DBML del modelo v2
+├── db/                     schema.sql y DBML del modelo
 ├── docs/                   diagramas y capturas
 └── .github/workflows/      CI
 ```

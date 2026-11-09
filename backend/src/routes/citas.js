@@ -1,6 +1,8 @@
 // CU-05 Reservar una cita con bloqueo atómico del horario y aviso por correo.
+// cita.especialista_id se toma siempre del horario bloqueado, nunca del cliente,
+// para que no pueda contradecir a horario.especialista_id.
 const express = require('express');
-const { query, tx } = require('../db');
+const { query, tx, sqlVerificado } = require('../db');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
 const { enviarCorreo } = require('../services/correo');
@@ -18,7 +20,8 @@ router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
     const { cita, horario } = await tx(async (c) => {
       // Bloqueo de la fila: dos pacientes no pueden tomar el mismo horario.
       const { rows } = await c.query(
-        `SELECT h.*, s.estado_verificacion, s.zona_horaria, u.correo AS correo_especialista, u.nombre AS nombre_especialista
+        `SELECT h.*, ${sqlVerificado('s.usuario_id')} AS verificado, s.zona_horaria,
+                u.correo AS correo_especialista, u.nombre AS nombre_especialista
          FROM horario h JOIN especialista s ON s.usuario_id = h.especialista_id
          JOIN usuario u ON u.id = s.usuario_id
          WHERE h.id = $1 FOR UPDATE OF h`,
@@ -26,13 +29,14 @@ router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
       );
       const h = rows[0];
       if (!h) throw new HttpError(404, 'Horario no encontrado');
-      if (h.estado_verificacion !== 'VERIFICADO') throw new HttpError(409, 'El especialista no está verificado');
+      if (!h.verificado) throw new HttpError(409, 'El especialista no está verificado');
       if (h.estado !== 'LIBRE') throw new HttpError(409, 'El horario ya no está disponible');
       if (new Date(h.inicio) <= new Date()) throw new HttpError(409, 'El horario ya pasó');
       await c.query("UPDATE horario SET estado = 'RESERVADO' WHERE id = $1", [h.id]);
       const { rows: ct } = await c.query(
-        'INSERT INTO cita (paciente_id, horario_id) VALUES ($1, $2) RETURNING *',
-        [req.usuario.id, h.id],
+        `INSERT INTO cita (paciente_id, especialista_id, horario_id, estado, fecha_creacion)
+         VALUES ($1, $2, $3, 'PENDIENTE', now()) RETURNING *`,
+        [req.usuario.id, h.especialista_id, h.id],
       );
       return { cita: ct[0], horario: h };
     });
@@ -44,24 +48,19 @@ router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
       `Tienes una nueva cita el ${fmt(horario.inicio, horario.zona_horaria)}. Entra a IUHN para confirmarla.`,
     );
     res.status(201).json({ ...cita, inicio: horario.inicio, fin: horario.fin, especialista: horario.nombre_especialista });
-  } catch (err) {
-    if (err.code === '23505' && err.constraint === 'uq_cita_horario_activa') {
-      return next(new HttpError(409, 'El horario ya no está disponible'));
-    }
-    return next(err);
-  }
+  } catch (err) { next(err); }
 });
 
 router.get('/mias', requireRol('PACIENTE', 'ESPECIALISTA'), async (req, res, next) => {
   try {
-    const campo = req.usuario.rol === 'PACIENTE' ? 'c.paciente_id' : 'h.especialista_id';
+    const campo = req.usuario.rol === 'PACIENTE' ? 'c.paciente_id' : 'c.especialista_id';
     const { rows } = await query(
       `SELECT c.id, c.estado, c.fecha_creacion, h.inicio, h.fin, s.zona_horaria,
-              up.nombre AS paciente, ue.nombre AS especialista, c.paciente_id, h.especialista_id
+              up.nombre AS paciente, ue.nombre AS especialista, c.paciente_id, c.especialista_id
        FROM cita c JOIN horario h ON h.id = c.horario_id
-       JOIN especialista s ON s.usuario_id = h.especialista_id
+       JOIN especialista s ON s.usuario_id = c.especialista_id
        JOIN usuario up ON up.id = c.paciente_id
-       JOIN usuario ue ON ue.id = h.especialista_id
+       JOIN usuario ue ON ue.id = c.especialista_id
        WHERE ${campo} = $1 ORDER BY h.inicio`,
       [req.usuario.id],
     );
@@ -71,9 +70,9 @@ router.get('/mias', requireRol('PACIENTE', 'ESPECIALISTA'), async (req, res, nex
 
 async function cargarCita(c, citaId) {
   const { rows } = await c.query(
-    `SELECT c.*, h.especialista_id, h.inicio, s.zona_horaria, up.correo AS correo_paciente
+    `SELECT c.*, h.inicio, s.zona_horaria, up.correo AS correo_paciente
      FROM cita c JOIN horario h ON h.id = c.horario_id
-     JOIN especialista s ON s.usuario_id = h.especialista_id
+     JOIN especialista s ON s.usuario_id = c.especialista_id
      JOIN usuario up ON up.id = c.paciente_id
      WHERE c.id = $1 FOR UPDATE OF c`,
     [citaId],

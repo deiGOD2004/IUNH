@@ -1,6 +1,6 @@
 // Directorio público y agenda del especialista (apoyo a CU-04 y CU-05).
 const express = require('express');
-const { query } = require('../db');
+const { query, tx, sqlVerificado } = require('../db');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
 
@@ -22,7 +22,7 @@ router.get('/', async (req, res, next) => {
        FROM especialista s JOIN usuario u ON u.id = s.usuario_id
        LEFT JOIN especialista_enfoque se ON se.especialista_id = s.usuario_id
        LEFT JOIN enfoque e ON e.id = se.enfoque_id
-       WHERE s.estado_verificacion = 'VERIFICADO' AND u.estado_cuenta = 'ACTIVA'
+       WHERE ${sqlVerificado('s.usuario_id')} AND u.estado_cuenta = 'ACTIVA'
        GROUP BY u.id, s.usuario_id ORDER BY u.nombre`,
     );
     res.json(rows);
@@ -35,7 +35,7 @@ router.get('/:id/horarios', requireAuth, async (req, res, next) => {
       `SELECT h.id, h.inicio, h.fin, s.zona_horaria
        FROM horario h JOIN especialista s ON s.usuario_id = h.especialista_id
        WHERE h.especialista_id = $1 AND h.estado = 'LIBRE' AND h.inicio > now()
-         AND s.estado_verificacion = 'VERIFICADO'
+         AND ${sqlVerificado('s.usuario_id')}
        ORDER BY h.inicio LIMIT 50`,
       [req.params.id],
     );
@@ -43,24 +43,42 @@ router.get('/:id/horarios', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// El especialista publica su disponibilidad.
+// El especialista publica su disponibilidad. La API valida rango y traslapes.
 router.post('/yo/horarios', requireAuth, requireRol('ESPECIALISTA'), async (req, res, next) => {
   try {
-    const { inicio, fin } = req.body;
-    if (!inicio || !fin) throw new HttpError(400, 'Indica inicio y fin');
-    if (new Date(inicio) <= new Date()) throw new HttpError(400, 'El horario debe ser futuro');
-    const { rows } = await query(
-      'INSERT INTO horario (especialista_id, inicio, fin) VALUES ($1, $2, $3) RETURNING *',
-      [req.usuario.id, inicio, fin],
-    );
-    res.status(201).json(rows[0]);
+    const inicio = new Date(req.body.inicio);
+    const fin = new Date(req.body.fin);
+    if (Number.isNaN(inicio.getTime()) || Number.isNaN(fin.getTime())) throw new HttpError(400, 'Indica inicio y fin');
+    if (fin <= inicio) throw new HttpError(400, 'El fin debe ser posterior al inicio');
+    if (inicio <= new Date()) throw new HttpError(400, 'El horario debe ser futuro');
+    const horario = await tx(async (c) => {
+      // Serializa las altas del mismo especialista para que dos peticiones no se encimen.
+      await c.query('SELECT 1 FROM especialista WHERE usuario_id = $1 FOR UPDATE', [req.usuario.id]);
+      const { rowCount } = await c.query(
+        'SELECT 1 FROM horario WHERE especialista_id = $1 AND inicio < $3 AND fin > $2',
+        [req.usuario.id, inicio, fin],
+      );
+      if (rowCount) throw new HttpError(409, 'El horario se traslapa con otro existente');
+      const { rows } = await c.query(
+        "INSERT INTO horario (especialista_id, inicio, fin, estado) VALUES ($1, $2, $3, 'LIBRE') RETURNING *",
+        [req.usuario.id, inicio, fin],
+      );
+      return rows[0];
+    });
+    res.status(201).json(horario);
   } catch (err) { next(err); }
 });
 
 router.get('/yo/perfil', requireAuth, requireRol('ESPECIALISTA'), async (req, res, next) => {
   try {
+    // Estado de verificación = el de la solicitud más reciente (PENDIENTE si no hay).
     const { rows } = await query(
-      `SELECT s.*, u.nombre, u.correo FROM especialista s JOIN usuario u ON u.id = s.usuario_id
+      `SELECT s.*, u.nombre, u.correo,
+              CASE WHEN ${sqlVerificado('s.usuario_id')} THEN 'VERIFICADO'
+                   ELSE COALESCE((SELECT sv.estado::text FROM solicitud_verificacion sv
+                                  WHERE sv.especialista_id = s.usuario_id ORDER BY sv.fecha DESC, sv.id DESC LIMIT 1), 'PENDIENTE')
+              END AS estado_verificacion
+       FROM especialista s JOIN usuario u ON u.id = s.usuario_id
        WHERE s.usuario_id = $1`,
       [req.usuario.id],
     );

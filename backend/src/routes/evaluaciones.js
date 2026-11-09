@@ -1,7 +1,10 @@
 // CU-02 Contestar la evaluación emocional (3 pasos + alerta de urgencia).
 // CU-04 Recibir recomendaciones de especialistas.
+//
+// Las preferencias del paso 1 no se guardan como tabla: se usan en el momento
+// para generar las recomendaciones, que sí se guardan (tabla recomendacion).
 const express = require('express');
-const { query, tx } = require('../db');
+const { query, tx, sqlVerificado } = require('../db');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
 const E = require('../services/escalas');
@@ -23,10 +26,20 @@ router.get('/instrumento', (req, res) => {
 
 async function consentimientoVigente(pacienteId) {
   const { rowCount } = await query(
-    'SELECT 1 FROM consentimiento_datos_salud WHERE paciente_id = $1 AND fecha_revocado IS NULL',
+    'SELECT 1 FROM consentimiento_datos_salud WHERE paciente_id = $1 AND vigente',
     [pacienteId],
   );
   return rowCount > 0;
+}
+
+function leerPreferencias(preferencias = {}) {
+  const modalidad = preferencias.modalidad || null;
+  if (modalidad && !['EN_LINEA', 'PRESENCIAL', 'AMBAS'].includes(modalidad)) throw new HttpError(400, 'Modalidad inválida');
+  const enfoques = Array.isArray(preferencias.enfoques) ? [...new Set(preferencias.enfoques.map(Number))] : [];
+  const p = preferencias.presupuesto_max;
+  const presupuesto = p === undefined || p === null || p === '' ? null : Number(p);
+  if (presupuesto !== null && !(presupuesto >= 0)) throw new HttpError(400, 'Presupuesto inválido');
+  return { modalidad, enfoques, presupuesto_max: presupuesto };
 }
 
 router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
@@ -35,15 +48,10 @@ router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
     if (!(await consentimientoVigente(pacienteId))) {
       throw new HttpError(403, 'Necesitas un consentimiento vigente para guardar datos de salud');
     }
-    const { preferencias = {}, cesd7, riesgo, gad7 } = req.body;
+    const { cesd7, riesgo, gad7 } = req.body;
 
     // Paso 1
-    const modalidad = preferencias.modalidad || null;
-    if (modalidad && !['EN_LINEA', 'PRESENCIAL', 'AMBAS'].includes(modalidad)) throw new HttpError(400, 'Modalidad inválida');
-    const enfoques = Array.isArray(preferencias.enfoques) ? [...new Set(preferencias.enfoques.map(Number))] : [];
-    const presupuesto = preferencias.presupuesto_max === undefined || preferencias.presupuesto_max === null
-      || preferencias.presupuesto_max === '' ? null : Number(preferencias.presupuesto_max);
-    if (presupuesto !== null && !(presupuesto >= 0)) throw new HttpError(400, 'Presupuesto inválido');
+    const preferencias = leerPreferencias(req.body.preferencias);
 
     // Paso 2
     const errC = E.validarRespuestas(cesd7, 7, 'CESD-7');
@@ -65,18 +73,11 @@ router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
       const { rows: esc } = await c.query('SELECT id, codigo FROM escala');
       const idEscala = Object.fromEntries(esc.map((r) => [r.codigo, r.id]));
       const { rows } = await c.query(
-        `INSERT INTO evaluacion_emocional (paciente_id, puntaje_cesd7, puntaje_gad7, riesgo_detectado, nivel_orientativo)
-         VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+        `INSERT INTO evaluacion_emocional (paciente_id, fecha, puntaje_cesd7, puntaje_gad7, riesgo_detectado, nivel_orientativo)
+         VALUES ($1, now(), $2, $3, $4, $5) RETURNING *`,
         [pacienteId, puntajeCesd, puntajeGad, hayRiesgo, nivel],
       );
       const ev = rows[0];
-      const { rows: pr } = await c.query(
-        'INSERT INTO preferencias (evaluacion_id, modalidad, presupuesto_max) VALUES ($1, $2, $3) RETURNING id',
-        [ev.id, modalidad, presupuesto],
-      );
-      for (const enfoqueId of enfoques) {
-        await c.query('INSERT INTO preferencias_enfoque (preferencias_id, enfoque_id) VALUES ($1, $2)', [pr[0].id, enfoqueId]);
-      }
       const respuestas = [
         ...cesd7.map((v, i) => [idEscala.CESD7, i + 1, v]),
         [idEscala.PHQ9_I9, 9, riesgo],
@@ -88,13 +89,28 @@ router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
           [ev.id, escalaId, item, valor],
         );
       }
+
+      // CU-04: recomendaciones con las preferencias del paso 1.
+      // 100 % verificados: solo especialistas con una solicitud aprobada y cuenta activa.
+      const { rows: candidatos } = await c.query(
+        `SELECT s.usuario_id, s.modalidad, s.tarifa, s.tarifa_social,
+                COALESCE(array_agg(se.enfoque_id) FILTER (WHERE se.enfoque_id IS NOT NULL), '{}') AS enfoques
+         FROM especialista s JOIN usuario u ON u.id = s.usuario_id
+         LEFT JOIN especialista_enfoque se ON se.especialista_id = s.usuario_id
+         WHERE ${sqlVerificado('s.usuario_id')} AND u.estado_cuenta = 'ACTIVA'
+         GROUP BY s.usuario_id`,
+      );
+      for (const r of recomendar(preferencias, candidatos)) {
+        await c.query(
+          `INSERT INTO recomendacion (evaluacion_id, especialista_id, compatibilidad_pct, posicion, fecha)
+           VALUES ($1, $2, $3, $4, now())`,
+          [ev.id, r.usuario_id, r.compatibilidad_pct, r.posicion],
+        );
+      }
       return ev;
     });
 
-    res.status(201).json({
-      evaluacion,
-      alerta: hayRiesgo ? E.ALERTA_URGENCIA : null,
-    });
+    res.status(201).json({ evaluacion, alerta: hayRiesgo ? E.ALERTA_URGENCIA : null });
   } catch (err) { next(err); }
 });
 
@@ -116,8 +132,7 @@ async function cargarEvaluacionAutorizada(evaluacionId, usuario) {
   if (usuario.rol === 'PACIENTE' && ev.paciente_id === usuario.id) return ev;
   if (usuario.rol === 'ESPECIALISTA') {
     const { rowCount } = await query(
-      `SELECT 1 FROM cita c JOIN horario h ON h.id = c.horario_id
-       WHERE c.paciente_id = $1 AND h.especialista_id = $2 AND c.estado <> 'CANCELADA'`,
+      "SELECT 1 FROM cita WHERE paciente_id = $1 AND especialista_id = $2 AND estado <> 'CANCELADA'",
       [ev.paciente_id, usuario.id],
     );
     if (rowCount) return ev;
@@ -137,13 +152,12 @@ router.get('/:id', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// CU-04: genera las recomendaciones la primera vez y después las devuelve guardadas.
 router.get('/:id/recomendaciones', requireRol('PACIENTE'), async (req, res, next) => {
   try {
     const ev = await cargarEvaluacionAutorizada(req.params.id, req.usuario);
-    const listar = () => query(
+    const { rows } = await query(
       `SELECT r.posicion, r.compatibilidad_pct, r.fecha, u.id AS especialista_id, u.nombre,
-              s.modalidad, s.tarifa, s.tarifa_social, s.direccion, s.zona_horaria,
+              s.modalidad, s.tarifa, s.tarifa_social, s.zona_horaria,
               COALESCE(array_agg(en.nombre ORDER BY en.nombre) FILTER (WHERE en.id IS NOT NULL), '{}') AS enfoques
        FROM recomendacion r
        JOIN especialista s ON s.usuario_id = r.especialista_id
@@ -154,38 +168,6 @@ router.get('/:id/recomendaciones', requireRol('PACIENTE'), async (req, res, next
        GROUP BY r.id, u.id, s.usuario_id ORDER BY r.posicion`,
       [ev.id],
     );
-
-    let { rows } = await listar();
-    if (rows.length === 0) {
-      const { rows: pref } = await query(
-        `SELECT p.modalidad, p.presupuesto_max,
-                COALESCE(array_agg(pe.enfoque_id) FILTER (WHERE pe.enfoque_id IS NOT NULL), '{}') AS enfoques
-         FROM preferencias p LEFT JOIN preferencias_enfoque pe ON pe.preferencias_id = p.id
-         WHERE p.evaluacion_id = $1 GROUP BY p.id`,
-        [ev.id],
-      );
-      const preferencias = pref[0] || { modalidad: null, presupuesto_max: null, enfoques: [] };
-      // 100 % verificados: solo especialistas con cédula verificada y cuenta activa.
-      const { rows: candidatos } = await query(
-        `SELECT s.usuario_id, s.modalidad, s.tarifa, s.tarifa_social,
-                COALESCE(array_agg(se.enfoque_id) FILTER (WHERE se.enfoque_id IS NOT NULL), '{}') AS enfoques
-         FROM especialista s JOIN usuario u ON u.id = s.usuario_id
-         LEFT JOIN especialista_enfoque se ON se.especialista_id = s.usuario_id
-         WHERE s.estado_verificacion = 'VERIFICADO' AND u.estado_cuenta = 'ACTIVA'
-         GROUP BY s.usuario_id`,
-      );
-      const lista = recomendar(preferencias, candidatos);
-      await tx(async (c) => {
-        for (const r of lista) {
-          await c.query(
-            `INSERT INTO recomendacion (evaluacion_id, especialista_id, compatibilidad_pct, posicion)
-             VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-            [ev.id, r.usuario_id, r.compatibilidad_pct, r.posicion],
-          );
-        }
-      });
-      ({ rows } = await listar());
-    }
     res.json(rows);
   } catch (err) { next(err); }
 });

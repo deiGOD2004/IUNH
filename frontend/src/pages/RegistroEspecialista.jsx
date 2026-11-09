@@ -7,7 +7,7 @@ export default function RegistroEspecialista() {
   const { entrar } = useAuth();
   const nav = useNavigate();
   const [enfoques, setEnfoques] = useState([]);
-  const [f, setF] = useState({ nombre: '', correo: '', contrasena: '', cedula_profesional: '', modalidad: 'EN_LINEA', direccion: '', tarifa: '', tarifa_social: false, enfoques: [] });
+  const [f, setF] = useState({ nombre: '', correo: '', contrasena: '', cedula_profesional: '', modalidad: 'EN_LINEA', tarifa: '', tarifa_social: false, enfoques: [] });
   const [error, setError] = useState('');
   useEffect(() => { api('/especialistas/enfoques').then(setEnfoques); }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
@@ -31,7 +31,6 @@ export default function RegistroEspecialista() {
           <option value="EN_LINEA">En línea</option><option value="PRESENCIAL">Presencial</option><option value="AMBAS">Ambas</option>
         </select>
       </label>
-      {f.modalidad !== 'EN_LINEA' && <label>Dirección del consultorio<input required value={f.direccion} onChange={set('direccion')} /></label>}
       <label>Tarifa por sesión (MXN)<input type="number" min="0" required value={f.tarifa} onChange={set('tarifa')} /></label>
       <label className="check"><input type="checkbox" checked={f.tarifa_social} onChange={set('tarifa_social')} />Ofrezco tarifa social o pro-bono</label>
       <fieldset><legend>Enfoques</legend>
