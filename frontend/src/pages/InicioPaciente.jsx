@@ -10,7 +10,10 @@ export default function InicioPaciente() {
   return (
     <section>
       <h2>Hola, {usuario.nombre.split(' ')[0]}</h2>
-      <Link className="boton" to="/evaluacion">Contestar evaluación</Link>
+      <div className="fila">
+        <Link className="boton" to="/evaluacion">Contestar evaluación</Link>
+        <Link className="boton secundario" to="/buscar">Buscar especialistas</Link>
+      </div>
       <h3>Mis evaluaciones</h3>
       {evals.length === 0 ? <p className="nota">Aún no tienes evaluaciones.</p> : (
         <ul className="lista">

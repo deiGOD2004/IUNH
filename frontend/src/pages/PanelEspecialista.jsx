@@ -1,4 +1,4 @@
-// CU-03 (lado especialista): solicitar verificación. También agenda y confirmación de citas.
+// CU-04 (lado especialista): solicitar verificación. También agenda y confirmación de citas.
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { fecha } from '../api';

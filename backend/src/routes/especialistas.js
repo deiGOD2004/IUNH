@@ -1,6 +1,9 @@
-// Directorio público y agenda del especialista (apoyo a CU-04 y CU-05).
+// CU-03 Buscar especialistas (directorio con filtros + MotorRecomendacion)
+// y agenda del especialista (apoyo a CU-05 Reservar cita).
 const express = require('express');
 const { query, tx, sqlVerificado } = require('../db');
+const { recomendar } = require('../services/motorRecomendacion');
+const { leerPreferencias, consultarCandidatos } = require('../services/busqueda');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
 
@@ -26,6 +29,47 @@ router.get('/', async (req, res, next) => {
        GROUP BY u.id, s.usuario_id ORDER BY u.nombre`,
     );
     res.json(rows);
+  } catch (err) { next(err); }
+});
+
+// CU-03 Buscar especialistas, según el diagrama de secuencia:
+// 1) especialistas verificados, 2) PEE (última evaluación) del paciente,
+// 3) MotorRecomendacion.recomendar(evaluacion, filtros), que calcula la
+// afinidad de cada candidato, 4) lista ordenada o lista vacía.
+// Los filtros de modalidad y enfoque restringen; el motor ordena.
+router.get('/buscar', requireAuth, requireRol('PACIENTE'), async (req, res, next) => {
+  try {
+    const filtros = leerPreferencias({
+      modalidad: req.query.modalidad,
+      enfoques: req.query.enfoque,
+      presupuesto_max: req.query.presupuesto_max,
+    });
+    const { rows: evs } = await query(
+      'SELECT id, fecha, nivel_orientativo, riesgo_detectado FROM evaluacion_emocional WHERE paciente_id = $1 ORDER BY fecha DESC, id DESC LIMIT 1',
+      [req.usuario.id],
+    );
+    const evaluacion = evs[0];
+    if (!evaluacion) throw new HttpError(409, 'Contesta primero la evaluación para recibir especialistas compatibles');
+
+    const candidatos = (await consultarCandidatos({ query }))
+      .filter((e) => !filtros.modalidad || e.modalidad === 'AMBAS' || filtros.modalidad === 'AMBAS' || e.modalidad === filtros.modalidad)
+      .filter((e) => !filtros.enfoques.length || e.enfoques.some((id) => filtros.enfoques.includes(id)));
+    const resultados = recomendar(filtros, candidatos).map((r) => ({
+      especialista_id: r.usuario_id,
+      nombre: r.nombre,
+      modalidad: r.modalidad,
+      tarifa: r.tarifa,
+      tarifa_social: r.tarifa_social,
+      zona_horaria: r.zona_horaria,
+      enfoques: r.nombres_enfoques,
+      compatibilidad_pct: r.compatibilidad_pct,
+      posicion: r.posicion,
+    }));
+    res.json({
+      evaluacion,
+      resultados,
+      mensaje: resultados.length ? null : 'No se encontraron especialistas con esos filtros',
+    });
   } catch (err) { next(err); }
 });
 

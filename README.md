@@ -9,11 +9,11 @@
   <img alt="Node" src="https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
-  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-12%20pasan-1F6E5E">
+  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-14%20pasan-1F6E5E">
 </p>
 
 <p align="center">
-  <img src="docs/img/cu04_recomendaciones.png" width="760" alt="Resultado orientativo y especialistas recomendados con su porcentaje de compatibilidad">
+  <img src="docs/img/cu02_recomendaciones.png" width="760" alt="Resultado orientativo y especialistas recomendados con su porcentaje de compatibilidad">
 </p>
 
 IUHN es una plataforma web que orienta a cada persona hacia psicólogos con cédula verificada. El paciente contesta una evaluación breve basada en escalas validadas en población mexicana. Con eso, la plataforma le muestra especialistas ordenados por afinidad clínica, con un porcentaje de compatibilidad explicable, y le permite reservar una cita sin que nadie más pueda ocupar ese horario al mismo tiempo.
@@ -117,7 +117,7 @@ Si el ítem de riesgo es distinto de "Ningún día", la evaluación se detiene e
 
 El especialista se registra con su cédula y envía una solicitud de verificación. Un administrador la revisa y la aprueba o la rechaza con un motivo. Hasta entonces, el perfil no aparece en ningún lado.
 
-<img src="docs/img/cu03_admin.png" width="560" alt="Panel del administrador con solicitudes pendientes">
+<img src="docs/img/cu04_admin.png" width="560" alt="Panel del administrador con solicitudes pendientes">
 
 ### 4. Recomendaciones explicables
 
@@ -166,8 +166,8 @@ El paciente ve los horarios libres en la zona horaria del especialista y reserva
 | # | Objetivo específico | Dónde se cumple |
 |---|---|---|
 | 1 | Evaluación de máximo tres pasos con ítem de riesgo y alerta de urgencia, basada en CESD-7 y GAD-7 sin modificar | CU-01, CU-02 |
-| 2 | Verificación de especialistas por consulta de la cédula o código QR, con respaldo de revisión manual | CU-03 |
-| 3 | Motor de recomendación por afinidad clínica con porcentaje de compatibilidad; presupuesto como filtro opcional y prioridad a tarifa social | CU-04 |
+| 2 | Verificación de especialistas por consulta de la cédula o código QR, con respaldo de revisión manual | CU-04 |
+| 3 | Motor de recomendación por afinidad clínica con porcentaje de compatibilidad; presupuesto como filtro opcional y prioridad a tarifa social | CU-03 |
 | 4 | Reserva de citas con bloqueo atómico de horarios y aviso por correo | CU-05 |
 | 5 | Desplegar y documentar el MVP verificando rendimiento y seguridad | En curso ([hoja de ruta](#hoja-de-ruta)) |
 
@@ -204,83 +204,91 @@ El PHQ-9 completo se descartó como instrumento principal porque su validación 
 
 ## Casos de uso implementados
 
-| Caso de uso | Actor | Sprint | Tablas |
-|---|---|---|---|
-| CU-01 Registrarse con consentimiento e iniciar sesión | Paciente | 3 | usuario, paciente, consentimiento_datos_salud |
-| CU-02 Contestar la evaluación emocional | Paciente | 4 | consentimiento_datos_salud, evaluacion_emocional, respuesta, escala |
-| CU-03 Verificar la cédula del especialista | Especialista, Administrador | 5 | especialista, especialista_enfoque, solicitud_verificacion |
-| CU-04 Recibir especialistas recomendados | Paciente | 6 | recomendacion, especialista, especialista_enfoque, solicitud_verificacion |
-| CU-05 Reservar una cita | Paciente, Especialista | 7 | horario, cita |
+Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagramas/secuencia/casos-de-uso/`](docs/diagramas/secuencia/casos-de-uso/)). De los 8 diagramas se implementaron los 5 que forman el recorrido completo del paciente, de la cuenta a la cita. Iniciar sesión y registrar especialista se implementaron como apoyo de CU-01 y CU-04. Publicar artículo queda para la siguiente versión.
+
+| Caso de uso | Diagrama de secuencia | Actor | Sprint | Tablas |
+|---|---|---|---|---|
+| CU-01 Registrar paciente | Registrar paciente (+ Iniciar sesión) | Paciente | 3 | usuario, paciente, consentimiento_datos_salud |
+| CU-02 Evaluar PEE | Evaluar PEE | Paciente | 4 | consentimiento_datos_salud, evaluacion_emocional, respuesta, escala, recomendacion |
+| CU-03 Buscar especialistas | Buscar especialistas | Paciente | 6 | especialista, especialista_enfoque, enfoque, solicitud_verificacion, evaluacion_emocional |
+| CU-04 Verificar especialista | Verificar especialista (+ Registrar especialista) | Administrador, Especialista | 5 | especialista, especialista_enfoque, solicitud_verificacion |
+| CU-05 Reservar cita | Reservar cita | Paciente, Especialista | 7 | horario, cita |
+
+**Diferencias con los diagramas.** Los diagramas usan Supabase Auth y Supabase Storage. Esta versión no: la base de datos v1 guarda `usuario.contrasena_hash`, así que la API hace el registro y la sesión (bcrypt + JWT) y los documentos de la cédula se guardan como liga en `solicitud_verificacion.documento_url`. Además se agregaron pasos que los diagramas no muestran y que el sistema necesita: consentimiento de datos de salud, alerta de riesgo y transacción con bloqueo en la reserva.
 
 <details>
-<summary><strong>CU-01 Registrarse con consentimiento e iniciar sesión</strong></summary>
+<summary><strong>CU-01 Registrar paciente</strong></summary>
 
 - **Precondición:** el correo no está registrado.
 - **Flujo principal:**
-  1. El paciente lee el aviso de privacidad.
+  1. El paciente abre el formulario y lee el aviso de privacidad.
   2. Captura nombre, correo, contraseña y fecha de nacimiento, y marca el consentimiento.
-  3. El sistema cifra la contraseña con bcrypt y guarda usuario, paciente y consentimiento en una transacción.
-  4. Inicia la sesión y lleva al paciente a la evaluación.
-- **Flujos alternos:** sin consentimiento → 400; menor de 18 años → 400; correo duplicado → 409; credenciales incorrectas → 401; cuenta suspendida → 403.
-- **Postcondición:** existe un consentimiento vigente.
-- **Código:** `backend/src/routes/auth.js`, `frontend/src/pages/RegistroPaciente.jsx`.
+  3. La API valida, cifra la contraseña con bcrypt y guarda usuario, paciente y consentimiento en una transacción.
+  4. Devuelve el JWT y la interfaz muestra la confirmación.
+- **Flujos alternos:** datos inválidos o sin consentimiento → 400; menor de 18 años → 400; cuenta existente → 409. Al iniciar sesión: credenciales incorrectas → 401; cuenta suspendida o bloqueada → 403.
+- **Código:** `backend/src/routes/auth.js`, `frontend/src/pages/RegistroPaciente.jsx`, `frontend/src/pages/Login.jsx`.
 
 </details>
 
 <details>
-<summary><strong>CU-02 Contestar la evaluación emocional</strong></summary>
+<summary><strong>CU-02 Evaluar PEE</strong></summary>
 
 - **Precondición:** sesión de paciente y consentimiento vigente.
-- **Flujo principal:**
+- **Flujo principal (loop por sección):**
   1. Preferencias.
   2. CESD-7 + ítem de riesgo.
   3. GAD-7.
-  4. El sistema calcula los puntajes (el ítem 6 del CESD-7 es inverso) y asigna el nivel orientativo.
-  5. En una transacción guarda la evaluación y sus 15 respuestas, y genera las recomendaciones (CU-04) con las preferencias del paso 1. Las preferencias no se guardan como tabla.
+  4. La API valida al usuario y las respuestas, calcula los puntajes (el ítem 6 del CESD-7 es inverso) y asigna el nivel orientativo.
+  5. En una transacción guarda la evaluación y sus 15 respuestas, y genera las recomendaciones iniciales con las preferencias del paso 1.
 - **Flujos alternos:** ítem de riesgo positivo → la evaluación se interrumpe, se guarda con `riesgo_detectado = true` y se muestra la alerta con la Línea de la Vida y el 911; sin consentimiento → 403; respuestas incompletas → 400.
-- **Código:** `backend/src/routes/evaluaciones.js`, `backend/src/services/escalas.js`, `frontend/src/pages/Evaluacion.jsx`.
+- **Código:** `backend/src/routes/evaluaciones.js`, `backend/src/services/escalas.js`, `frontend/src/pages/Evaluacion.jsx`, `frontend/src/pages/Resultado.jsx`.
 
 </details>
 
 <details>
-<summary><strong>CU-03 Verificar la cédula del especialista</strong></summary>
+<summary><strong>CU-03 Buscar especialistas</strong></summary>
 
-- **Precondición:** el especialista se registró con cédula de 7 u 8 dígitos y al menos un enfoque.
+- **Precondición:** el paciente tiene al menos una evaluación.
 - **Flujo principal:**
-  1. El especialista envía su solicitud (código QR, documento o consulta SEP).
-  2. El administrador revisa las pendientes y coteja la cédula.
-  3. Al aprobar, la solicitud pasa a VERIFICADO. El modelo no guarda un estado en `especialista`: un especialista está verificado si tiene al menos una solicitud aprobada.
-  4. El perfil aparece en el directorio y en las recomendaciones.
-- **Flujos alternos:** rechazo con motivo obligatorio; solicitud pendiente duplicada → 409; consulta SEP sin servicio → pasa a revisión manual; quien no es administrador → 403.
-- **Código:** `backend/src/routes/verificacion.js`, `frontend/src/pages/PanelAdmin.jsx`.
+  1. El paciente abre el directorio y elige filtros: modalidad, enfoques y presupuesto máximo.
+  2. La API consulta los especialistas verificados con cuenta activa.
+  3. Consulta la última evaluación (PEE) del paciente.
+  4. `MotorRecomendacion.recomendar(evaluacion, filtros)` calcula la afinidad de cada candidato: 70 % enfoque + 30 % modalidad.
+  5. Devuelve la lista ordenada por compatibilidad; a igual compatibilidad, primero la tarifa social y luego la tarifa más baja.
+- **Flujos alternos:** sin resultados → lista vacía y mensaje "No se encontraron especialistas con esos filtros"; sin evaluación → 409 con liga a la evaluación; filtro inválido → 400.
+- **Código:** `backend/src/routes/especialistas.js` (`GET /buscar`), `backend/src/services/motorRecomendacion.js`, `backend/src/services/busqueda.js`, `frontend/src/pages/BuscarEspecialistas.jsx`.
+
+<img src="docs/img/cu03_buscar.png" width="560" alt="Búsqueda de especialistas con filtros">
 
 </details>
 
 <details>
-<summary><strong>CU-04 Recibir especialistas recomendados</strong></summary>
+<summary><strong>CU-04 Verificar especialista</strong></summary>
 
-- **Precondición:** el paciente terminó una evaluación.
+- **Precondición:** el especialista se registró con cédula de 7 u 8 dígitos y al menos un enfoque, y envió una solicitud (código QR, documento o consulta SEP).
 - **Flujo principal:**
-  1. El sistema considera solo especialistas verificados con cuenta activa.
-  2. Aplica el filtro de presupuesto; la tarifa social siempre pasa.
-  3. Calcula la compatibilidad (70 % enfoque + 30 % modalidad).
-  4. Ordena: compatibilidad, luego tarifa social, luego tarifa más baja.
-  5. Guarda hasta 10 recomendaciones al crear la evaluación; al consultarlas se devuelven en el mismo orden.
-- **Flujos alternos:** sin resultados → se sugiere quitar el presupuesto; evaluación ajena → 403.
-- **Código:** `backend/src/services/motorRecomendacion.js`, `frontend/src/pages/Resultado.jsx`.
+  1. El administrador consulta las solicitudes pendientes.
+  2. Selecciona una y pulsa "Verificar cédula": la API ejecuta `verificar(servicio)` con el servicio que corresponde al método (`LectorQRCedula` o `ConsultaSEP`).
+  3. La interfaz muestra el resultado: coincide, no coincide o no se pudo confirmar.
+  4. El administrador aprueba o rechaza. La solicitud pasa a VERIFICADO o RECHAZADO y guarda quién la resolvió.
+  5. El especialista recibe un correo con la decisión. Si fue aprobado, aparece en el directorio y en las recomendaciones.
+- **Flujos alternos:** rechazo sin motivo → 400; solicitud ya resuelta → 409; quien no es administrador → 403; servicio sin respuesta → "no se pudo confirmar" y el administrador coteja a mano.
+- **Código:** `backend/src/routes/verificacion.js`, `backend/src/services/verificacion.js`, `frontend/src/pages/PanelAdmin.jsx`, `frontend/src/pages/RegistroEspecialista.jsx`.
+
+<img src="docs/img/cu04_verificar.png" width="560" alt="Verificación de la cédula por el administrador">
 
 </details>
 
 <details>
-<summary><strong>CU-05 Reservar una cita</strong></summary>
+<summary><strong>CU-05 Reservar cita</strong></summary>
 
 - **Precondición:** especialista verificado con horarios libres futuros.
 - **Flujo principal:**
-  1. El paciente elige un horario.
-  2. El sistema bloquea la fila (`SELECT … FOR UPDATE`), comprueba que siga libre, la marca RESERVADO y crea la cita PENDIENTE con el especialista del horario.
-  3. Tras el COMMIT, avisa por correo al especialista.
-  4. El especialista confirma la cita y el paciente recibe un correo.
-- **Flujos alternos:** reserva simultánea → solo una gana y la otra recibe 409; cancelación → la cita pasa a CANCELADA y el horario vuelve a LIBRE; falla del correo → la reserva se conserva.
+  1. El paciente selecciona especialista y horario.
+  2. La API valida al usuario y, en una transacción, bloquea el horario (`SELECT … FOR UPDATE`), comprueba que siga LIBRE, lo marca RESERVADO y crea la cita PENDIENTE.
+  3. Tras el COMMIT, pide al servicio de correo el aviso al especialista.
+  4. La interfaz muestra la confirmación. El especialista confirma la cita y el paciente recibe un correo.
+- **Flujos alternos:** horario ocupado → 409 y la interfaz pide otro horario; cancelación → la cita pasa a CANCELADA y el horario vuelve a LIBRE; falla del correo → la reserva se conserva.
 - **Código:** `backend/src/routes/citas.js`, `frontend/src/pages/Reservar.jsx`, `frontend/src/pages/PanelEspecialista.jsx`.
 
 </details>
@@ -301,6 +309,7 @@ flowchart LR
       R5[citas]
       S1[[escalas]]
       S2[[motorRecomendacion]]
+      S5[[busqueda]]
       S3[[verificacion SEP]]
       S4[[correo]]
     end
@@ -310,7 +319,8 @@ flowchart LR
     UI -- HTTPS / JSON --> AUTH
     AUTH --> R1 & R2 & R3 & R4 & R5
     R2 --> S1 & S2
-    R3 --> S3
+    R3 --> S3 & S4
+    R4 --> S2 & S5
     R5 --> S4 --> SMTP
     R1 & R2 & R3 & R4 & R5 --> DB
 ```
@@ -335,12 +345,14 @@ flowchart LR
 | `POST /api/evaluaciones` | Paciente | CU-02 |
 | `GET /api/evaluaciones/mias` | Paciente | CU-02 |
 | `GET /api/evaluaciones/:id` | Paciente dueño o especialista con cita activa | CU-02 |
-| `POST /api/auth/registro/especialista` | Público | CU-03 |
-| `POST /api/verificacion/solicitudes` | Especialista | CU-03 |
-| `GET /api/verificacion/admin/solicitudes` | Administrador | CU-03 |
-| `PATCH /api/verificacion/admin/solicitudes/:id` | Administrador | CU-03 |
-| `GET /api/especialistas` | Público (solo verificados) | CU-04 |
-| `GET /api/evaluaciones/:id/recomendaciones` | Paciente dueño | CU-04 |
+| `POST /api/auth/registro/especialista` | Público | CU-04 |
+| `POST /api/verificacion/solicitudes` | Especialista | CU-04 |
+| `GET /api/verificacion/admin/solicitudes` | Administrador | CU-04 |
+| `POST /api/verificacion/admin/solicitudes/:id/verificar` | Administrador | CU-04 |
+| `PATCH /api/verificacion/admin/solicitudes/:id` | Administrador | CU-04 |
+| `GET /api/especialistas` | Público (solo verificados) | CU-03 |
+| `GET /api/especialistas/buscar?modalidad=&enfoque=&presupuesto_max=` | Paciente | CU-03 |
+| `GET /api/evaluaciones/:id/recomendaciones` | Paciente dueño | CU-02 |
 | `GET /api/especialistas/:id/horarios` | Con sesión | CU-05 |
 | `POST /api/especialistas/yo/horarios` | Especialista | CU-05 |
 | `POST /api/citas` | Paciente | CU-05 |
@@ -352,9 +364,9 @@ Errores en JSON `{ "error": "..." }` con códigos 400, 401, 403, 404 y 409. Las 
 
 ## Modelo de datos
 
-<img src="docs/diagramas/base-datos/iuhn_db_1.png" width="760" alt="Modelo E-R de IUHN">
+<a href="docs/diagramas/er/IUHN_modelo_ER.png"><img src="docs/diagramas/er/IUHN_modelo_ER.png" alt="Modelo E-R de IUHN (implementación)"></a>
 
-16 tablas y 9 dominios enumerados en PostgreSQL. Fuente editable en [`db/iuhn_db.dbml`](db/iuhn_db.dbml) (se puede pegar en dbdiagram.io) y esquema en [`db/schema.sql`](db/schema.sql).
+16 tablas y 9 dominios enumerados en PostgreSQL. El modelo E-R de la implementación está en [`docs/diagramas/er/`](docs/diagramas/er/) (PNG, SVG, PDF y fuente Mermaid). Fuente editable de la base en [`db/iuhn_db.dbml`](db/iuhn_db.dbml) (se puede pegar en dbdiagram.io) y esquema en [`db/schema.sql`](db/schema.sql).
 
 - **Herencia por subtipo:** la tabla `usuario` se especializa en `paciente`, `especialista` o `administrador`, cuya llave primaria es a la vez llave foránea a `usuario`. El rol no es una columna: se deduce de la tabla de subtipo donde aparece la cuenta.
 - **Datos de salud separados:** consentimiento, evaluación y respuestas viven en tablas propias, con historial.
@@ -468,8 +480,10 @@ cd backend && npm test
 | CU-02 Evaluación | CESD-7 con ítem invertido, GAD-7, nivel orientativo y 15 respuestas guardadas |
 | CU-02 Riesgo | Interrumpe sin pedir el GAD-7 y devuelve la alerta |
 | CU-02 Consentimiento | Sin consentimiento vigente responde 403 y no guarda nada |
-| CU-03 Verificación | Una solicitud a la vez, solo el administrador aprueba, visible después |
-| CU-04 Recomendación | Solo verificados, filtro de presupuesto, orden por compatibilidad, sin duplicados |
+| CU-04 Verificación | Una solicitud a la vez, solo el administrador aprueba, visible después |
+| CU-04 verificar(servicio) | El lector QR solo confirma ligas oficiales de la SEP con la cédula, rechazo con motivo y correo al especialista |
+| CU-03 Búsqueda | Exige evaluación, filtra por modalidad y enfoque, solo verificados, lista vacía con mensaje |
+| CU-02/03 Recomendación | Solo verificados, filtro de presupuesto, orden por compatibilidad, sin duplicados |
 | CU-05 Reserva | Dos reservas simultáneas (una gana), especialista de la cita = el del horario, correo, confirmación, RNF-10, cancelar libera el horario |
 | Agenda | Rechaza horarios encimados (409) y con fin antes del inicio (400) |
 | Motor (4 unitarias) | Desempate por tarifa social, fórmula 70/30, puntos de corte, ítem inverso |
@@ -478,13 +492,17 @@ Las pruebas de aceptación corren contra **PostgreSQL real**, no contra simulaci
 
 ## Diagramas
 
-Todos están en [`docs/diagramas/`](docs/diagramas/) en PDF, PNG, SVG y PlantUML (`.puml`).
+Todos están en [`docs/diagramas/`](docs/diagramas/).
 
 ### Diagrama de clases
 
 38 elementos (29 clases e interfaces y 9 enumeraciones) en 7 paquetes: usuarios, evaluación, verificación, recomendación, citas, contenido y tipos. `Usuario` es abstracta (Paciente, Especialista, Administrador), `Escala` es abstracta (CESD7, GAD7), y la verificación y el correo están detrás de interfaces para poder cambiar de proveedor.
 
 <a href="docs/diagramas/clases/IUHN_diagrama_clases.png"><img src="docs/diagramas/clases/IUHN_diagrama_clases.png" alt="Diagrama de clases"></a>
+
+### Diagramas de secuencia por caso de uso
+
+Ocho diagramas, uno por caso de uso: [registrar paciente](docs/diagramas/secuencia/casos-de-uso/registrar_paciente.png), [iniciar sesión](docs/diagramas/secuencia/casos-de-uso/iniciar_sesion.png), [evaluar PEE](docs/diagramas/secuencia/casos-de-uso/evaluar_pee.png), [buscar especialistas](docs/diagramas/secuencia/casos-de-uso/buscar_especialistas.png), [registrar especialista](docs/diagramas/secuencia/casos-de-uso/registrar_especialista.png), [verificar especialista](docs/diagramas/secuencia/casos-de-uso/verificar_especialista.png), [reservar cita](docs/diagramas/secuencia/casos-de-uso/reservar_cita.png) y [publicar artículo](docs/diagramas/secuencia/casos-de-uso/publicar_articulo.png).
 
 ### Diagrama de secuencia: del registro a la cita
 
@@ -499,7 +517,9 @@ Cinco bloques: registro y consentimiento, evaluación con alerta, recomendación
 
 ### Modelo E-R
 
-[PDF](docs/diagramas/base-datos/iuhn_db_1.pdf) · [PNG](docs/diagramas/base-datos/iuhn_db_1.png) · [DBML](db/iuhn_db.dbml) · [SQL](db/schema.sql)
+Implementación: [PNG](docs/diagramas/er/IUHN_modelo_ER.png) · [PDF](docs/diagramas/er/IUHN_modelo_ER.pdf) · [SVG](docs/diagramas/er/IUHN_modelo_ER.svg) · [Mermaid](docs/diagramas/er/IUHN_modelo_ER.mmd)
+
+Diseño en dbdiagram.io: [PDF](docs/diagramas/base-datos/iuhn_db_1.pdf) · [PNG](docs/diagramas/base-datos/iuhn_db_1.png) · [DBML](db/iuhn_db.dbml) · [SQL](db/schema.sql)
 
 ## Metodología
 
@@ -511,8 +531,8 @@ Scrum con **8 sprints de 1 semana**. Cada sprint termina con una rebanada vertic
 | 2 | Diseño y evaluación psicológica | Prototipo de alta fidelidad y especificación de la evaluación |
 | 3 | Cuenta del paciente | Registro, sesión, roles y consentimiento (CU-01) |
 | 4 | Perfil emocional y alerta | Evaluación de 3 pasos con alerta de urgencia (CU-02) |
-| 5 | Especialistas y administración | Especialista verificado visible en el directorio (CU-03) |
-| 6 | Recomendación | Motor de compatibilidad con filtros (CU-04) |
+| 5 | Especialistas y administración | Especialista verificado visible en el directorio (CU-04) |
+| 6 | Búsqueda y recomendación | Directorio con filtros y motor de compatibilidad (CU-03) |
 | 7 | Citas, panel y blog | Flujo completo hasta la cita (CU-05) |
 | 8 | Calidad y cierre | Pruebas de aceptación, estrés y seguridad; MVP desplegado |
 
@@ -578,14 +598,14 @@ Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios)
 ├── backend/
 │   ├── src/
 │   │   ├── routes/         auth · evaluaciones · verificacion · especialistas · citas
-│   │   ├── services/       escalas · motorRecomendacion · verificacion · correo
+│   │   ├── services/       escalas · motorRecomendacion · busqueda · verificacion · correo
 │   │   ├── middleware/     autenticación y roles
 │   │   └── scripts/        initDb · seed
 │   └── test/               aceptación (BD real) y unitarias
 ├── frontend/src/
-│   └── pages/              registro · evaluación · resultado · reserva · paneles
+│   └── pages/              registro · evaluación · resultado · búsqueda · reserva · paneles
 ├── db/                     schema.sql y DBML del modelo
-├── docs/                   diagramas y capturas
+├── docs/                   diagramas (E-R, clases, secuencia) y capturas
 └── .github/workflows/      CI
 ```
 
@@ -593,10 +613,10 @@ Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios)
 
 | Estado | Entrega |
 |---|---|
-| Hecho | Registro con consentimiento, evaluación de 3 pasos con alerta, verificación de cédula, motor de recomendación, reserva atómica |
+| Hecho | Registrar paciente, evaluar PEE con alerta, buscar especialistas con filtros, verificar especialista, reservar cita |
 | Siguiente | Cifrado de respuestas en reposo, despliegue con HTTPS (Vercel + Render), revocación del consentimiento desde la interfaz |
-| Siguiente | Consulta automática al Registro Nacional de Profesionistas y lectura del QR de la cédula electrónica |
-| Siguiente | Blog de especialistas y reportes entre usuarios (las tablas ya existen) |
+| Siguiente | Consulta automática al Registro Nacional de Profesionistas y lectura de la imagen del QR (hoy se valida la liga del QR) |
+| Siguiente | Publicar artículo (blog con revisión del administrador) y reportes entre usuarios (las tablas ya existen) |
 | Validación | Piloto con 10 usuarios: tiempo de búsqueda, verificación al 100 % y al menos 60 % de reservas tras la evaluación |
 | Fase 2 | Chat, videollamada, pagos y notificaciones push |
 

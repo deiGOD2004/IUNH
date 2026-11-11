@@ -1,9 +1,11 @@
-// CU-03 Verificar la cédula del especialista (solicitud + revisión del administrador).
+// CU-04 Verificar especialista: el especialista envía su solicitud y el
+// administrador la consulta, ejecuta verificar(servicio) y aprueba o rechaza.
 const express = require('express');
 const { query, tx, sqlVerificado } = require('../db');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
-const { consultaSEP, METODOS } = require('../services/verificacion');
+const { consultaSEP, verificar, METODOS } = require('../services/verificacion');
+const { enviarCorreo } = require('../services/correo');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -67,6 +69,21 @@ router.get('/admin/solicitudes', requireRol('ADMINISTRADOR'), async (req, res, n
   } catch (err) { next(err); }
 });
 
+// Paso "verificar(servicio)" del diagrama: consulta el servicio según el método.
+// No cambia el estado; solo informa al administrador para que decida.
+router.post('/admin/solicitudes/:id/verificar', requireRol('ADMINISTRADOR'), async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT sv.*, s.cedula_profesional FROM solicitud_verificacion sv
+       JOIN especialista s ON s.usuario_id = sv.especialista_id WHERE sv.id = $1`,
+      [req.params.id],
+    );
+    const s = rows[0];
+    if (!s) throw new HttpError(404, 'Solicitud no encontrada');
+    res.json({ solicitud_id: s.id, cedula: s.cedula_profesional, ...(await verificar(s, s.cedula_profesional)) });
+  } catch (err) { next(err); }
+});
+
 router.patch('/admin/solicitudes/:id', requireRol('ADMINISTRADOR'), async (req, res, next) => {
   try {
     const { aprobar, observaciones } = req.body;
@@ -85,9 +102,17 @@ router.patch('/admin/solicitudes/:id', requireRol('ADMINISTRADOR'), async (req, 
          WHERE id = $4 RETURNING *`,
         [nuevo, req.usuario.id, observaciones || null, s.id],
       );
-      return act[0];
+      const { rows: u } = await c.query('SELECT correo FROM usuario WHERE id = $1', [s.especialista_id]);
+      return { ...act[0], correo: u[0].correo };
     });
-    res.json(solicitud);
+    // El aviso va después del COMMIT: si el correo falla, la decisión se conserva.
+    const { correo, ...respuesta } = solicitud;
+    await enviarCorreo(
+      correo,
+      aprobar ? 'IUHN · Tu cédula fue verificada' : 'IUHN · Tu solicitud de verificación fue rechazada',
+      aprobar ? 'Tu perfil ya es visible para los pacientes.' : `Motivo: ${observaciones}. Puedes enviar una nueva solicitud.`,
+    );
+    res.json(respuesta);
   } catch (err) { next(err); }
 });
 

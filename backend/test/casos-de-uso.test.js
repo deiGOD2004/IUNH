@@ -1,4 +1,4 @@
-// Pruebas de aceptación de los 5 casos de uso contra una BD real.
+// Pruebas de aceptación de los 5 casos de uso (diagramas de secuencia) contra una BD real.
 // Requiere DATABASE_URL apuntando a una base de pruebas (se borra y se vuelve a crear).
 process.env.NODE_ENV = 'test';
 const { test, before, after } = require('node:test');
@@ -79,7 +79,7 @@ test('CU-02 sin consentimiento vigente no se guardan datos de salud', async () =
   await pool.query("INSERT INTO consentimiento_datos_salud (paciente_id, fecha_otorgado, version, vigente) VALUES ($1, now(), '1.0', true)", [rows[0].id]);
 });
 
-test('CU-03 el administrador verifica a un especialista y entonces aparece en el directorio', async () => {
+test('CU-04 el administrador verifica a un especialista y entonces aparece en el directorio', async () => {
   const { body: enfoques } = await api.get('/api/especialistas/enfoques');
   const sistemico = enfoques.find((e) => e.nombre === 'Sistémico').id;
   let r = await api.post('/api/auth/registro/especialista').send({
@@ -111,7 +111,65 @@ test('CU-03 el administrador verifica a un especialista y entonces aparece en el
   assert.ok(dir.some((e) => e.id === idEsp), 'visible después de verificar');
 });
 
-test('CU-04 recomendaciones ordenadas por compatibilidad, filtradas por presupuesto y solo verificados', async () => {
+test('CU-04 verificar(servicio): el lector QR solo confirma ligas oficiales de la SEP con la cédula', async () => {
+  const { body: enfoques } = await api.get('/api/especialistas/enfoques');
+  let r = await api.post('/api/auth/registro/especialista').send({
+    nombre: 'Esp QR', correo: 'qr@prueba.mx', contrasena: 'segura123', cedula_profesional: '87654321',
+    modalidad: 'PRESENCIAL', tarifa: 400, enfoques: [enfoques[0].id],
+  });
+  const tEsp = r.body.token;
+  r = await api.post('/api/verificacion/solicitudes').set(auth(tEsp)).send({
+    metodo: 'CODIGO_QR', documento_url: 'https://cedulaprofesional.sep.gob.mx/cedula/87654321',
+  });
+  const id = r.body.id;
+  r = await api.post(`/api/verificacion/admin/solicitudes/${id}/verificar`).set(auth(tAdmin));
+  assert.equal(r.status, 200);
+  assert.equal(r.body.coincide, true);
+  r = await api.post(`/api/verificacion/admin/solicitudes/${id}/verificar`).set(auth(tPaciente));
+  assert.equal(r.status, 403, 'solo el administrador');
+
+  enviados.length = 0;
+  r = await api.patch(`/api/verificacion/admin/solicitudes/${id}`).set(auth(tAdmin)).send({ aprobar: false });
+  assert.equal(r.status, 400, 'rechazo sin motivo');
+  r = await api.patch(`/api/verificacion/admin/solicitudes/${id}`).set(auth(tAdmin)).send({ aprobar: false, observaciones: 'Foto ilegible' });
+  assert.equal(r.body.estado, 'RECHAZADO');
+  assert.equal(r.body.correo, undefined, 'no expone el correo');
+  assert.deepEqual(enviados.map((e) => e.destino), ['qr@prueba.mx'], 'se avisa al especialista');
+
+  r = await api.post('/api/verificacion/solicitudes').set(auth(tEsp)).send({ metodo: 'CODIGO_QR', documento_url: 'https://otro-sitio.mx/87654321' });
+  r = await api.post(`/api/verificacion/admin/solicitudes/${r.body.id}/verificar`).set(auth(tAdmin));
+  assert.equal(r.body.coincide, null, 'liga no oficial: no concluye');
+});
+
+test('CU-03 buscar especialistas: exige evaluación, aplica filtros y avisa si no hay resultados', async () => {
+  const { body: enfoques } = await api.get('/api/especialistas/enfoques');
+  const id = (n) => enfoques.find((e) => e.nombre === n).id;
+  const reg = await api.post('/api/auth/registro/paciente').send({
+    nombre: 'Sin Evaluación', correo: 'sineval@prueba.mx', contrasena: 'segura123', fecha_nacimiento: '1990-01-01', acepta_consentimiento: true,
+  });
+  let r = await api.get('/api/especialistas/buscar').set(auth(reg.body.token));
+  assert.equal(r.status, 409, 'sin PEE no hay búsqueda');
+
+  r = await api.get('/api/especialistas/buscar').query({ modalidad: 'PRESENCIAL' }).set(auth(tPaciente));
+  assert.equal(r.status, 200);
+  assert.ok(r.body.evaluacion.id);
+  assert.ok(r.body.resultados.length > 0);
+  assert.ok(r.body.resultados.every((e) => ['PRESENCIAL', 'AMBAS'].includes(e.modalidad)));
+
+  r = await api.get(`/api/especialistas/buscar?enfoque=${id('Humanista')}&enfoque=${id('Psicodinámico')}`).set(auth(tPaciente));
+  assert.ok(r.body.resultados.every((e) => e.enfoques.some((n) => ['Humanista', 'Psicodinámico'].includes(n))));
+  assert.equal(r.body.resultados[0].nombre, 'Mariana Ortega Luna', 'cubre los dos enfoques');
+  assert.ok(!r.body.resultados.some((e) => e.nombre === 'Paola Treviño Cruz'), 'solo verificados');
+
+  r = await api.get('/api/especialistas/buscar').query({ modalidad: 'PRESENCIAL', presupuesto_max: 100 }).set(auth(tPaciente));
+  assert.deepEqual(r.body.resultados, []);
+  assert.match(r.body.mensaje, /No se encontraron/);
+
+  r = await api.get('/api/especialistas/buscar').query({ modalidad: 'TELEPATIA' }).set(auth(tPaciente));
+  assert.equal(r.status, 400);
+});
+
+test('CU-03 recomendaciones ordenadas por compatibilidad, filtradas por presupuesto y solo verificados', async () => {
   const r = await api.get(`/api/evaluaciones/${evaluacionId}/recomendaciones`).set(auth(tPaciente));
   assert.equal(r.status, 200);
   recomendaciones = r.body;

@@ -10,6 +10,7 @@ import MisCitas from './pages/MisCitas.jsx';
 import PanelEspecialista from './pages/PanelEspecialista.jsx';
 import PanelAdmin from './pages/PanelAdmin.jsx';
 import InicioPaciente from './pages/InicioPaciente.jsx';
+import BuscarEspecialistas from './pages/BuscarEspecialistas.jsx';
 
 const INICIO = { PACIENTE: '/paciente', ESPECIALISTA: '/especialista', ADMINISTRADOR: '/admin' };
 
@@ -28,7 +29,7 @@ export default function App() {
       <header className="barra">
         <Link to={usuario ? INICIO[usuario.rol] : '/'} className="marca">IUHN</Link>
         <nav>
-          {usuario?.rol === 'PACIENTE' && <><Link to="/paciente">Inicio</Link><Link to="/citas">Mis citas</Link></>}
+          {usuario?.rol === 'PACIENTE' && <><Link to="/paciente">Inicio</Link><Link to="/buscar">Buscar especialistas</Link><Link to="/citas">Mis citas</Link></>}
           {usuario ? (
             <button className="enlace" onClick={() => { salir(); nav('/'); }}>Salir ({usuario.nombre.split(' ')[0]})</button>
           ) : (
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/paciente" element={<Protegida rol="PACIENTE"><InicioPaciente /></Protegida>} />
           <Route path="/evaluacion" element={<Protegida rol="PACIENTE"><Evaluacion /></Protegida>} />
           <Route path="/evaluaciones/:id" element={<Protegida rol="PACIENTE"><Resultado /></Protegida>} />
+          <Route path="/buscar" element={<Protegida rol="PACIENTE"><BuscarEspecialistas /></Protegida>} />
           <Route path="/especialistas/:id/reservar" element={<Protegida rol="PACIENTE"><Reservar /></Protegida>} />
           <Route path="/citas" element={<Protegida rol="PACIENTE"><MisCitas /></Protegida>} />
           <Route path="/especialista" element={<Protegida rol="ESPECIALISTA"><PanelEspecialista /></Protegida>} />

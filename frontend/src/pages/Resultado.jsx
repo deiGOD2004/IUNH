@@ -1,4 +1,4 @@
-// Resultado orientativo (CU-02) y recomendaciones (CU-04).
+// Resultado orientativo (CU-02 Evaluar PEE) y recomendaciones iniciales.
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';

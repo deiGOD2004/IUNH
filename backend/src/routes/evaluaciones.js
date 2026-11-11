@@ -1,14 +1,15 @@
-// CU-02 Contestar la evaluación emocional (3 pasos + alerta de urgencia).
-// CU-04 Recibir recomendaciones de especialistas.
+// CU-02 Evaluar PEE: contestar la evaluación emocional (3 pasos + alerta de
+// urgencia). Al terminar se generan las recomendaciones iniciales.
 //
 // Las preferencias del paso 1 no se guardan como tabla: se usan en el momento
 // para generar las recomendaciones, que sí se guardan (tabla recomendacion).
 const express = require('express');
-const { query, tx, sqlVerificado } = require('../db');
+const { query, tx } = require('../db');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
 const E = require('../services/escalas');
 const { recomendar } = require('../services/motorRecomendacion');
+const { leerPreferencias, consultarCandidatos } = require('../services/busqueda');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -30,16 +31,6 @@ async function consentimientoVigente(pacienteId) {
     [pacienteId],
   );
   return rowCount > 0;
-}
-
-function leerPreferencias(preferencias = {}) {
-  const modalidad = preferencias.modalidad || null;
-  if (modalidad && !['EN_LINEA', 'PRESENCIAL', 'AMBAS'].includes(modalidad)) throw new HttpError(400, 'Modalidad inválida');
-  const enfoques = Array.isArray(preferencias.enfoques) ? [...new Set(preferencias.enfoques.map(Number))] : [];
-  const p = preferencias.presupuesto_max;
-  const presupuesto = p === undefined || p === null || p === '' ? null : Number(p);
-  if (presupuesto !== null && !(presupuesto >= 0)) throw new HttpError(400, 'Presupuesto inválido');
-  return { modalidad, enfoques, presupuesto_max: presupuesto };
 }
 
 router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
@@ -90,16 +81,8 @@ router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
         );
       }
 
-      // CU-04: recomendaciones con las preferencias del paso 1.
-      // 100 % verificados: solo especialistas con una solicitud aprobada y cuenta activa.
-      const { rows: candidatos } = await c.query(
-        `SELECT s.usuario_id, s.modalidad, s.tarifa, s.tarifa_social,
-                COALESCE(array_agg(se.enfoque_id) FILTER (WHERE se.enfoque_id IS NOT NULL), '{}') AS enfoques
-         FROM especialista s JOIN usuario u ON u.id = s.usuario_id
-         LEFT JOIN especialista_enfoque se ON se.especialista_id = s.usuario_id
-         WHERE ${sqlVerificado('s.usuario_id')} AND u.estado_cuenta = 'ACTIVA'
-         GROUP BY s.usuario_id`,
-      );
+      // Recomendaciones con las preferencias del paso 1 (solo especialistas verificados).
+      const candidatos = await consultarCandidatos(c);
       for (const r of recomendar(preferencias, candidatos)) {
         await c.query(
           `INSERT INTO recomendacion (evaluacion_id, especialista_id, compatibilidad_pct, posicion, fecha)

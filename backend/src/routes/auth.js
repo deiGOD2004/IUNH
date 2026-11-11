@@ -1,5 +1,5 @@
-// CU-01 Registrarse e iniciar sesión (paciente con consentimiento expreso).
-// También registra al especialista, que es el inicio de CU-03.
+// CU-01 Registrar paciente (con consentimiento expreso) e iniciar sesión.
+// También registra al especialista, que es el inicio de CU-04.
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { query, tx, SQL_ROL } = require('../db');
