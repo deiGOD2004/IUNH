@@ -204,7 +204,7 @@ El PHQ-9 completo se descartó como instrumento principal porque su validación 
 
 ## Casos de uso implementados
 
-Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagramas/secuencia/casos-de-uso/`](docs/diagramas/secuencia/casos-de-uso/)). De los 8 diagramas se implementaron los 5 que forman el recorrido completo del paciente, de la cuenta a la cita. Iniciar sesión y registrar especialista se implementaron como apoyo de CU-01 y CU-04. Publicar artículo queda para la siguiente versión.
+Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagramas/secuencia/casos-de-uso/`](docs/diagramas/secuencia/casos-de-uso/)). De los 8 diagramas se implementaron los 5 que forman el recorrido completo del paciente, de la cuenta a la cita. Iniciar sesión y registrar especialista se implementaron como apoyo de CU-01 y CU-04. Publicar artículo queda para la siguiente versión. La descripción completa de cada caso (flujos, errores, diagramas y capturas) está en [`docs/casos-de-uso.md`](docs/casos-de-uso.md).
 
 | Caso de uso | Diagrama de secuencia | Actor | Sprint | Tablas |
 |---|---|---|---|---|
