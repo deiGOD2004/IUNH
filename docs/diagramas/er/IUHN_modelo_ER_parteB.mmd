@@ -1,0 +1,56 @@
+erDiagram
+    usuario ||--o| paciente : "es"
+    usuario ||--o| especialista : "es"
+    usuario ||--o| administrador : "es"
+    usuario ||--o{ reporte : "reporta"
+    usuario ||--o{ reporte : "es reportado"
+    administrador |o--o{ reporte : "atiende"
+    especialista ||--o{ solicitud_verificacion : "solicita"
+    administrador |o--o{ solicitud_verificacion : "resuelve"
+    especialista ||--o{ horario : "publica"
+    horario ||--o{ cita : "se reserva en"
+    paciente ||--o{ cita : "agenda"
+    especialista ||--o{ cita : "atiende"
+    especialista ||--o{ articulo : "escribe"
+    solicitud_verificacion {
+        integer id PK
+        integer especialista_id FK
+        integer administrador_id FK
+        metodo_verificacion_t metodo
+        estado_verificacion_t estado
+        varchar documento_url
+        timestamp fecha
+        text observaciones
+    }
+    horario {
+        integer id PK
+        integer especialista_id FK
+        timestamp inicio
+        timestamp fin
+        estado_horario_t estado
+    }
+    cita {
+        integer id PK
+        integer paciente_id FK
+        integer especialista_id FK
+        integer horario_id FK
+        estado_cita_t estado
+        timestamp fecha_creacion
+    }
+    articulo {
+        integer id PK
+        integer autor_id FK
+        varchar titulo
+        text contenido
+        date fecha_publicacion
+        estado_articulo_t estado
+    }
+    reporte {
+        integer id PK
+        integer reportante_id FK
+        integer reportado_id FK
+        integer administrador_id FK
+        text motivo
+        estado_reporte_t estado
+        timestamp fecha
+    }

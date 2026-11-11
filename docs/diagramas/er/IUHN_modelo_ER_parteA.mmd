@@ -1,0 +1,79 @@
+erDiagram
+    usuario ||--o| paciente : "es"
+    usuario ||--o| especialista : "es"
+    usuario ||--o| administrador : "es"
+    paciente ||--o{ consentimiento_datos_salud : "otorga"
+    paciente ||--o{ evaluacion_emocional : "contesta"
+    evaluacion_emocional ||--o{ respuesta : "contiene"
+    escala ||--o{ respuesta : "clasifica"
+    evaluacion_emocional ||--o{ recomendacion : "genera"
+    especialista ||--o{ recomendacion : "es recomendado"
+    especialista ||--o{ especialista_enfoque : "trabaja"
+    enfoque ||--o{ especialista_enfoque : "agrupa"
+    usuario {
+        integer id PK
+        varchar nombre
+        varchar correo UK
+        varchar contrasena_hash
+        timestamp fecha_registro
+        estado_cuenta_t estado_cuenta
+    }
+    paciente {
+        integer usuario_id PK, FK
+        date fecha_nacimiento
+    }
+    especialista {
+        integer usuario_id PK, FK
+        varchar cedula_profesional UK
+        modalidad_t modalidad
+        decimal tarifa
+        boolean tarifa_social
+        varchar zona_horaria
+    }
+    administrador {
+        integer usuario_id PK, FK
+    }
+    consentimiento_datos_salud {
+        integer id PK
+        integer paciente_id FK
+        timestamp fecha_otorgado
+        varchar version
+        boolean vigente
+    }
+    evaluacion_emocional {
+        integer id PK
+        integer paciente_id FK
+        timestamp fecha
+        integer puntaje_cesd7
+        integer puntaje_gad7
+        boolean riesgo_detectado
+        nivel_orientativo_t nivel_orientativo
+    }
+    respuesta {
+        integer id PK
+        integer evaluacion_id FK
+        integer escala_id FK
+        integer numero_item
+        integer valor
+    }
+    escala {
+        integer id PK
+        varchar codigo UK
+        varchar nombre
+    }
+    recomendacion {
+        integer id PK
+        integer evaluacion_id FK
+        integer especialista_id FK
+        decimal compatibilidad_pct
+        integer posicion
+        timestamp fecha
+    }
+    enfoque {
+        integer id PK
+        varchar nombre UK
+    }
+    especialista_enfoque {
+        integer especialista_id PK, FK
+        integer enfoque_id PK, FK
+    }
