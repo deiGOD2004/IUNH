@@ -657,7 +657,11 @@ Para actualizar una base existente **sin perder datos** usa `npm run db:migrar`:
 
 `db:seed` crea su propio administrador de demostración (admin@demo.iuhn.mx). Con datos de demostración, ese es el administrador único y `db:cuentas-prueba` solo acepta `ADMIN_CORREO=admin@demo.iuhn.mx`; sin `db:seed`, el script crea el administrador.
 
-Variables opcionales: `SEP_CONSULTA_URL` (servicio de consulta de cédulas: `GET <url>?cedula=N` que responde JSON con `cedula` y `nombre`; no hay URL oficial pública, así que sin ella la consulta queda "sin respuesta" y pasa a revisión manual) y `UPLOADS_DIR` (carpeta de fotos).
+Variables opcionales: `SEP_CONSULTA_URL` (servicio de consulta de cédulas: `GET <url>?cedula=N` que responde JSON con `cedula` y `nombre`; no hay URL oficial pública, así que sin ella la consulta queda "sin respuesta" y pasa a revisión manual) y `FRONTEND_DIST` (frontend compilado que sirve la API). Las fotos de perfil se guardan en la BD (tabla `foto_archivo`), no en disco.
+
+### Despliegue en Render
+
+El repositorio trae `render.yaml` (un servicio web con API + frontend y PostgreSQL 16). Pasos en [docs/despliegue-render.md](docs/despliegue-render.md).
 
 Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios):
 

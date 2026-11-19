@@ -9,6 +9,7 @@
     "db:init": "node src/scripts/initDb.js",
     "db:seed": "node src/scripts/seed.js",
     "db:migrar": "node src/scripts/migrar.js",
+    "db:preparar": "node src/scripts/preparar.js",
     "db:cuentas-prueba": "node src/scripts/crearCuentasPrueba.js",
     "db:articulo-prueba": "node src/scripts/crearArticuloPrueba.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",

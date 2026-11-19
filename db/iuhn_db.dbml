@@ -84,6 +84,14 @@ Table especialista {
   foto_url varchar(500) [note: 'migración 004']
 }
 
+Table foto_archivo {
+  nombre varchar(60) [pk, note: 'nombre aleatorio; especialista.foto_url = /uploads/fotos/<nombre>']
+  tipo varchar(20) [not null]
+  datos bytea [not null]
+  fecha_subida timestamp [not null, default: `now()`]
+  Note: 'migración 006 (despliegue en Render)'
+}
+
 Table administrador {
   usuario_id integer [pk, ref: - usuario.id]
 }

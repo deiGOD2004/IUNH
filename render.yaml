@@ -1,0 +1,55 @@
+# Blueprint de Render: un servicio web (API + frontend compilado) y PostgreSQL.
+# Render → New → Blueprint → elige este repositorio. Las variables con sync: false
+# se capturan en el panel de Render; no se guardan en el repositorio.
+services:
+  - type: web
+    name: iuhn
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && npm ci --omit=dev
+    # El plan free no tiene preDeployCommand: la BD se prepara al arrancar (no borra datos).
+    startCommand: cd backend && npm run db:preparar && npm start
+    healthCheckPath: /api/salud
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: iuhn-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        value: IUHN <no-responder@iuhn.mx>
+      - key: ADMIN_NOMBRE
+        sync: false
+      - key: ADMIN_CORREO
+        sync: false
+      - key: ADMIN_CONTRASENA
+        sync: false
+      - key: ESPECIALISTA_PRUEBA_NOMBRE
+        sync: false
+      - key: ESPECIALISTA_PRUEBA_CORREO
+        sync: false
+      - key: ESPECIALISTA_PRUEBA_CONTRASENA
+        sync: false
+      - key: SEP_CONSULTA_URL
+        sync: false
+
+databases:
+  - name: iuhn-db
+    plan: free
+    region: oregon
+    databaseName: iuhn
+    postgresMajorVersion: "16"

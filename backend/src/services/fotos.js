@@ -1,24 +1,16 @@
-// Foto de perfil del especialista (mejora 4): solo JPG o PNG de máximo 2 MB,
-// guardada con nombre aleatorio en backend/uploads/fotos y servida en /uploads/fotos.
-const fs = require('fs');
-const path = require('path');
+// Foto de perfil del especialista (mejora 4): solo JPG o PNG de máximo 2 MB.
+// Se guarda en la tabla foto_archivo (no en disco: en Render el disco es efímero)
+// con nombre aleatorio y se sirve en /uploads/fotos/<nombre>.
 const crypto = require('crypto');
 const multer = require('multer');
 const { HttpError } = require('../errors');
-
-const DIR_FOTOS = process.env.UPLOADS_DIR
-  ? path.join(process.env.UPLOADS_DIR, 'fotos')
-  : path.join(__dirname, '../../uploads/fotos');
-fs.mkdirSync(DIR_FOTOS, { recursive: true });
+const { query } = require('../db');
 
 const TIPOS = { 'image/jpeg': '.jpg', 'image/png': '.png' };
 const MAX_BYTES = 2 * 1024 * 1024;
 
 const subirFoto = multer({
-  storage: multer.diskStorage({
-    destination: DIR_FOTOS,
-    filename: (req, file, cb) => cb(null, crypto.randomBytes(16).toString('hex') + TIPOS[file.mimetype]),
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: MAX_BYTES, files: 1 },
   fileFilter: (req, file, cb) => (TIPOS[file.mimetype]
     ? cb(null, true)
@@ -26,12 +18,9 @@ const subirFoto = multer({
 }).single('foto');
 
 // El tipo declarado por el navegador no basta: se revisa la firma del archivo.
-function firmaValida(ruta) {
-  const b = Buffer.alloc(8);
-  const fd = fs.openSync(ruta, 'r');
-  fs.readSync(fd, b, 0, 8, 0);
-  fs.closeSync(fd);
-  const png = b.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+function firmaValida(b) {
+  if (!b || b.length < 8) return false;
+  const png = b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
   const jpg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
   return png || jpg;
 }
@@ -44,12 +33,29 @@ const recibirFoto = (req, res, next) => subirFoto(req, res, (err) => {
   return next(new HttpError(400, 'No se pudo recibir la foto'));
 });
 
-function borrarFoto(url) {
+// Guarda el archivo y devuelve su ruta pública.
+async function guardarFoto(db, file) {
+  const nombre = crypto.randomBytes(16).toString('hex') + TIPOS[file.mimetype];
+  await db.query('INSERT INTO foto_archivo (nombre, tipo, datos) VALUES ($1, $2, $3)', [nombre, file.mimetype, file.buffer]);
+  return `/uploads/fotos/${nombre}`;
+}
+
+async function borrarFoto(db, url) {
   if (!url || !url.startsWith('/uploads/fotos/')) return;
-  const archivo = path.join(DIR_FOTOS, path.basename(url));
-  fs.rm(archivo, { force: true }, () => {});
+  await db.query('DELETE FROM foto_archivo WHERE nombre = $1', [url.slice('/uploads/fotos/'.length)]);
+}
+
+// GET /uploads/fotos/:nombre (pública: el nombre es aleatorio).
+async function servirFoto(req, res, next) {
+  try {
+    const { rows } = await query('SELECT tipo, datos FROM foto_archivo WHERE nombre = $1', [req.params.nombre]);
+    if (!rows[0]) return res.status(404).json({ error: 'Foto no encontrada' });
+    res.set('Content-Type', rows[0].tipo);
+    res.set('Cache-Control', 'public, max-age=86400, immutable');
+    return res.send(rows[0].datos);
+  } catch (err) { return next(err); }
 }
 
 module.exports = {
-  DIR_FOTOS, recibirFoto, firmaValida, borrarFoto, MAX_BYTES,
+  recibirFoto, firmaValida, guardarFoto, borrarFoto, servirFoto, MAX_BYTES,
 };

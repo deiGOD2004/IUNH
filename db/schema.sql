@@ -81,6 +81,14 @@ CREATE TABLE "especialista" (
   "foto_url" varchar(500)
 );
 
+-- Migración 006: archivos de foto de perfil (el disco del servidor puede ser efímero)
+CREATE TABLE "foto_archivo" (
+  "nombre" varchar(60) PRIMARY KEY,
+  "tipo" varchar(20) NOT NULL,
+  "datos" bytea NOT NULL,
+  "fecha_subida" timestamp NOT NULL DEFAULT now()
+);
+
 CREATE TABLE "administrador" (
   "usuario_id" integer PRIMARY KEY
 );

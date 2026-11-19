@@ -6,8 +6,9 @@ const { recomendar } = require('../services/motorRecomendacion');
 const { leerPreferencias, consultarCandidatos } = require('../services/busqueda');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
-const { recibirFoto, firmaValida, borrarFoto } = require('../services/fotos');
-const fs = require('fs');
+const {
+  recibirFoto, firmaValida, guardarFoto, borrarFoto,
+} = require('../services/fotos');
 
 const router = express.Router();
 
@@ -197,16 +198,14 @@ router.put('/yo/perfil', requireAuth, requireRol('ESPECIALISTA'), async (req, re
 router.post('/yo/foto', requireAuth, requireRol('ESPECIALISTA'), recibirFoto, async (req, res, next) => {
   try {
     if (!req.file) throw new HttpError(400, 'Adjunta una foto JPG o PNG');
-    if (!firmaValida(req.file.path)) {
-      fs.rmSync(req.file.path, { force: true });
-      throw new HttpError(400, 'El archivo no es una imagen JPG o PNG válida');
-    }
-    const url = `/uploads/fotos/${req.file.filename}`;
-    const { rows } = await query(
-      'UPDATE especialista s SET foto_url = $1 FROM especialista anterior WHERE s.usuario_id = $2 AND anterior.usuario_id = s.usuario_id RETURNING anterior.foto_url AS anterior',
-      [url, req.usuario.id],
-    );
-    borrarFoto(rows[0]?.anterior);
+    if (!firmaValida(req.file.buffer)) throw new HttpError(400, 'El archivo no es una imagen JPG o PNG válida');
+    const url = await tx(async (c) => {
+      const { rows } = await c.query('SELECT foto_url FROM especialista WHERE usuario_id = $1 FOR UPDATE', [req.usuario.id]);
+      const nueva = await guardarFoto(c, req.file);
+      await c.query('UPDATE especialista SET foto_url = $1 WHERE usuario_id = $2', [nueva, req.usuario.id]);
+      await borrarFoto(c, rows[0]?.foto_url);
+      return nueva;
+    });
     res.status(201).json({ foto_url: url });
   } catch (err) { next(err); }
 });
