@@ -1,10 +1,12 @@
-// CU-04 Verificar especialista: el especialista envía su solicitud y el
-// administrador la consulta, ejecuta verificar(servicio) y aprueba o rechaza.
+// CU-04 Verificar especialista: el especialista envía su solicitud, el sistema
+// ejecuta verificar(servicio) automáticamente y el administrador da el último paso
+// (confirma, aprueba o rechaza). Ninguna solicitud se aprueba sola (RNF-05).
 const express = require('express');
 const { query, tx, sqlVerificado } = require('../db');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
-const { consultaSEP, verificar, METODOS } = require('../services/verificacion');
+const { verificar, METODOS } = require('../services/verificacion');
+const { notificar } = require('../services/notificaciones');
 const { enviarCorreo } = require('../services/correo');
 
 const router = express.Router();
@@ -19,7 +21,8 @@ router.post('/solicitudes', requireRol('ESPECIALISTA'), async (req, res, next) =
       throw new HttpError(400, 'Adjunta la liga al documento o a la imagen del código QR de la cédula');
     }
     const { rows: esp } = await query(
-      `SELECT cedula_profesional, ${sqlVerificado('usuario_id')} AS verificado FROM especialista WHERE usuario_id = $1`,
+      `SELECT s.cedula_profesional, u.nombre, ${sqlVerificado('s.usuario_id')} AS verificado
+       FROM especialista s JOIN usuario u ON u.id = s.usuario_id WHERE s.usuario_id = $1`,
       [req.usuario.id],
     );
     if (esp[0].verificado) throw new HttpError(409, 'Tu cédula ya está verificada');
@@ -29,10 +32,12 @@ router.post('/solicitudes', requireRol('ESPECIALISTA'), async (req, res, next) =
     );
     if (abiertas) throw new HttpError(409, 'Ya tienes una solicitud pendiente');
 
+    // Verificación automática al crear la solicitud; el resultado queda en observaciones.
     let observaciones = null;
-    if (metodo === 'CONSULTA_SEP') {
-      const r = await consultaSEP.consultarCedula(esp[0].cedula_profesional);
-      if (r === null) observaciones = 'Consulta SEP no disponible; pasa a revisión manual';
+    if (metodo !== 'MANUAL') {
+      const r = await verificar({ metodo, documento_url: documentoUrl }, esp[0].cedula_profesional, esp[0].nombre);
+      observaciones = `${r.observacion}. ${r.detalle}`;
+      if (r.coincide === null && metodo === 'CONSULTA_SEP') observaciones += '. Pasa a revisión manual.';
     }
     const { rows } = await query(
       `INSERT INTO solicitud_verificacion (especialista_id, metodo, estado, documento_url, fecha, observaciones)
@@ -62,7 +67,9 @@ router.get('/admin/solicitudes', requireRol('ADMINISTRADOR'), async (req, res, n
        FROM solicitud_verificacion sv
        JOIN especialista s ON s.usuario_id = sv.especialista_id
        JOIN usuario u ON u.id = s.usuario_id
-       WHERE sv.estado = $1 ORDER BY sv.fecha`,
+       WHERE sv.estado = $1
+       -- Primero las que el sistema ya comprobó (coincide), luego las demás.
+       ORDER BY COALESCE(sv.observaciones LIKE '[AUTO] Coincide%', false) DESC, sv.fecha`,
       [estado],
     );
     res.json(rows);
@@ -74,13 +81,14 @@ router.get('/admin/solicitudes', requireRol('ADMINISTRADOR'), async (req, res, n
 router.post('/admin/solicitudes/:id/verificar', requireRol('ADMINISTRADOR'), async (req, res, next) => {
   try {
     const { rows } = await query(
-      `SELECT sv.*, s.cedula_profesional FROM solicitud_verificacion sv
-       JOIN especialista s ON s.usuario_id = sv.especialista_id WHERE sv.id = $1`,
+      `SELECT sv.*, s.cedula_profesional, u.nombre FROM solicitud_verificacion sv
+       JOIN especialista s ON s.usuario_id = sv.especialista_id
+       JOIN usuario u ON u.id = s.usuario_id WHERE sv.id = $1`,
       [req.params.id],
     );
     const s = rows[0];
     if (!s) throw new HttpError(404, 'Solicitud no encontrada');
-    res.json({ solicitud_id: s.id, cedula: s.cedula_profesional, ...(await verificar(s, s.cedula_profesional)) });
+    res.json({ solicitud_id: s.id, cedula: s.cedula_profesional, ...(await verificar(s, s.cedula_profesional, s.nombre)) });
   } catch (err) { next(err); }
 });
 
@@ -98,10 +106,18 @@ router.patch('/admin/solicitudes/:id', requireRol('ADMINISTRADOR'), async (req, 
       if (s.estado !== 'PENDIENTE') throw new HttpError(409, 'La solicitud ya fue resuelta');
       const { rows: act } = await c.query(
         `UPDATE solicitud_verificacion SET estado = $1, administrador_id = $2,
-                observaciones = COALESCE($3, observaciones)
+                observaciones = CASE WHEN $3::text IS NULL THEN observaciones
+                                     WHEN observaciones IS NULL THEN $3
+                                     ELSE observaciones || E'\n' || $3 END
          WHERE id = $4 RETURNING *`,
         [nuevo, req.usuario.id, observaciones || null, s.id],
       );
+      await notificar(c, {
+        usuarioId: s.especialista_id,
+        tipo: aprobar ? 'VERIFICACION_APROBADA' : 'VERIFICACION_RECHAZADA',
+        titulo: aprobar ? 'Tu cédula fue verificada' : 'Tu solicitud de verificación fue rechazada',
+        mensaje: aprobar ? 'Tu perfil ya es visible para los pacientes.' : `Motivo: ${observaciones}`,
+      });
       const { rows: u } = await c.query('SELECT correo FROM usuario WHERE id = $1', [s.especialista_id]);
       return { ...act[0], correo: u[0].correo };
     });

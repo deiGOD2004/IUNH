@@ -15,6 +15,25 @@ const ESPECIALISTAS = [
   { nombre: 'Paola Treviño Cruz', correo: 'paola@demo.iuhn.mx', cedula: '10000005', modalidad: 'EN_LINEA', tarifa: 500, social: false, enfoques: [0], verificado: false },
 ];
 
+const ARTICULOS = [
+  [
+    'Hablar de salud emocional también es cuidarse',
+    'Durante mucho tiempo se pensó que hablar de cómo nos sentimos era un signo de debilidad. Hoy sabemos que poner en palabras lo que vivimos es una forma de cuidarnos, igual que dormir bien o hacer ejercicio.\n\n'
+      + 'Pedir orientación no significa que algo grave esté pasando. Muchas personas buscan a un especialista para conocerse mejor, ordenar sus ideas o atravesar un cambio importante.\n\n'
+      + 'Si te das cuenta de que una emoción te acompaña por semanas y cambia tu rutina, puede ser un buen momento para conversar con un profesional verificado.\n\n'
+      + 'Este contenido es informativo y no sustituye la atención de un profesional.',
+    7,
+  ],
+  [
+    'Cómo elegir entre atención en línea y presencial',
+    'Ambas modalidades pueden funcionar. La atención en línea ahorra traslados y permite agendar desde casa; la presencial ofrece un espacio distinto al de todos los días.\n\n'
+      + 'Para decidir, piensa en tu conexión a internet, en si tienes un lugar privado para hablar y en cuánto tiempo puedes dedicar a trasladarte.\n\n'
+      + 'En IUHN puedes filtrar por modalidad y cambiarla en cualquier momento. Lo más importante es que te sientas en confianza con la persona que elijas.\n\n'
+      + 'Este contenido es informativo y no sustituye la atención de un profesional.',
+    2,
+  ],
+];
+
 (async () => {
   const hash = await bcrypt.hash(CLAVE, 10);
   await tx(async (c) => {
@@ -35,8 +54,10 @@ const ESPECIALISTAS = [
     await c.query("INSERT INTO paciente (usuario_id, fecha_nacimiento) VALUES ($1, '1999-05-10')", [pac]);
     await c.query("INSERT INTO consentimiento_datos_salud (paciente_id, fecha_otorgado, version, vigente) VALUES ($1, now(), '1.0', true)", [pac]);
 
+    const ids = {};
     for (const e of ESPECIALISTAS) {
       const id = await nuevo(e.nombre, e.correo);
+      ids[e.correo] = id;
       await c.query(
         `INSERT INTO especialista (usuario_id, cedula_profesional, modalidad, tarifa, tarifa_social, zona_horaria)
          VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City')`,
@@ -65,6 +86,15 @@ const ESPECIALISTAS = [
           [id],
         );
       }
+    }
+
+    // CU-06: dos artículos publicados de demostración (informativos, sin consejos clínicos).
+    for (const [titulo, contenido, dias] of ARTICULOS) {
+      await c.query(
+        `INSERT INTO articulo (autor_id, titulo, contenido, fecha_publicacion, estado)
+         VALUES ($1, $2, $3, current_date - $4::int, 'PUBLICADO')`,
+        [ids['laura@demo.iuhn.mx'], titulo, contenido, dias],
+      );
     }
   });
   console.log(`Datos de demostración cargados. Contraseña de todas las cuentas: ${CLAVE}`);

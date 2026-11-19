@@ -1,4 +1,4 @@
-// IUHN · Base de datos (versión 1, PostgreSQL)
+// IUHN · Base de datos (versión 1 + migraciones 002 a 005, PostgreSQL)
 // Pegar en https://dbdiagram.io para ver el diagrama.
 
 Project IUHN {
@@ -42,7 +42,7 @@ Enum estado_horario_t {
 }
 
 Enum estado_cita_t {
-  PENDIENTE
+  POR_CONFIRMAR
   CONFIRMADA
   CANCELADA
   COMPLETADA
@@ -81,6 +81,7 @@ Table especialista {
   tarifa decimal(10,2)
   tarifa_social boolean [not null]
   zona_horaria varchar(50) [not null]
+  foto_url varchar(500) [note: 'migración 004']
 }
 
 Table administrador {
@@ -103,6 +104,8 @@ Table reporte {
   motivo text [not null]
   estado estado_reporte_t [not null]
   fecha timestamp [not null]
+  resolucion text [note: 'migración 005']
+  sancion varchar(20) [note: 'NINGUNA | SUSPENDIDA | BLOQUEADA (migración 005)']
 }
 
 Table enfoque {
@@ -187,4 +190,20 @@ Table articulo {
   contenido text [not null]
   fecha_publicacion date
   estado estado_articulo_t [not null]
+}
+
+// Migración 003: notificaciones dentro de la aplicación.
+Table notificacion {
+  id integer [pk, increment]
+  usuario_id integer [not null, ref: > usuario.id]
+  cita_id integer [ref: > cita.id]
+  tipo varchar(30) [not null]
+  titulo varchar(150) [not null]
+  mensaje text [not null]
+  leida boolean [not null, default: false]
+  fecha timestamp [not null]
+
+  indexes {
+    (usuario_id, leida)
+  }
 }

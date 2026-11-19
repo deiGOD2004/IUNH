@@ -6,6 +6,8 @@ const { recomendar } = require('../services/motorRecomendacion');
 const { leerPreferencias, consultarCandidatos } = require('../services/busqueda');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
+const { recibirFoto, firmaValida, borrarFoto } = require('../services/fotos');
+const fs = require('fs');
 
 const router = express.Router();
 
@@ -20,7 +22,8 @@ router.get('/enfoques', async (req, res, next) => {
 router.get('/', async (req, res, next) => {
   try {
     const { rows } = await query(
-      `SELECT u.id, u.nombre, s.modalidad, s.tarifa, s.tarifa_social,
+      `SELECT u.id, u.nombre, s.modalidad, s.tarifa, s.tarifa_social, s.foto_url,
+              s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba,
               COALESCE(array_agg(e.nombre ORDER BY e.nombre) FILTER (WHERE e.id IS NOT NULL), '{}') AS enfoques
        FROM especialista s JOIN usuario u ON u.id = s.usuario_id
        LEFT JOIN especialista_enfoque se ON se.especialista_id = s.usuario_id
@@ -62,6 +65,8 @@ router.get('/buscar', requireAuth, requireRol('PACIENTE'), async (req, res, next
       tarifa_social: r.tarifa_social,
       zona_horaria: r.zona_horaria,
       enfoques: r.nombres_enfoques,
+      foto_url: r.foto_url,
+      cuenta_prueba: r.cuenta_prueba,
       compatibilidad_pct: r.compatibilidad_pct,
       posicion: r.posicion,
     }));
@@ -117,7 +122,9 @@ router.get('/yo/perfil', requireAuth, requireRol('ESPECIALISTA'), async (req, re
   try {
     // Estado de verificación = el de la solicitud más reciente (PENDIENTE si no hay).
     const { rows } = await query(
-      `SELECT s.*, u.nombre, u.correo,
+      `SELECT s.*, u.nombre, u.correo, s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba,
+              COALESCE((SELECT array_agg(enfoque_id ORDER BY enfoque_id) FROM especialista_enfoque
+                        WHERE especialista_id = s.usuario_id), '{}') AS enfoques,
               CASE WHEN ${sqlVerificado('s.usuario_id')} THEN 'VERIFICADO'
                    ELSE COALESCE((SELECT sv.estado::text FROM solicitud_verificacion sv
                                   WHERE sv.especialista_id = s.usuario_id ORDER BY sv.fecha DESC, sv.id DESC LIMIT 1), 'PENDIENTE')
@@ -131,6 +138,88 @@ router.get('/yo/perfil', requireAuth, requireRol('ESPECIALISTA'), async (req, re
       [req.usuario.id],
     );
     res.json({ ...rows[0], horarios });
+  } catch (err) { next(err); }
+});
+
+// Perfil público de un especialista verificado (para la página de reserva).
+router.get('/:id', async (req, res, next) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) throw new HttpError(404, 'Especialista no encontrado');
+    const { rows } = await query(
+      `SELECT u.id, u.nombre, s.modalidad, s.tarifa, s.tarifa_social, s.foto_url, s.zona_horaria,
+              s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba,
+              COALESCE(array_agg(e.nombre ORDER BY e.nombre) FILTER (WHERE e.id IS NOT NULL), '{}') AS enfoques
+       FROM especialista s JOIN usuario u ON u.id = s.usuario_id
+       LEFT JOIN especialista_enfoque se ON se.especialista_id = s.usuario_id
+       LEFT JOIN enfoque e ON e.id = se.enfoque_id
+       WHERE s.usuario_id = $1 AND ${sqlVerificado('s.usuario_id')} AND u.estado_cuenta = 'ACTIVA'
+       GROUP BY u.id, s.usuario_id`,
+      [req.params.id],
+    );
+    if (!rows[0]) throw new HttpError(404, 'Especialista no encontrado');
+    res.json(rows[0]);
+  } catch (err) { next(err); }
+});
+
+// RF-07: el especialista actualiza modalidad, tarifa, tarifa social y enfoques.
+router.put('/yo/perfil', requireAuth, requireRol('ESPECIALISTA'), async (req, res, next) => {
+  try {
+    const {
+      modalidad, tarifa, tarifa_social: tarifaSocial, enfoques,
+    } = req.body;
+    if (!['EN_LINEA', 'PRESENCIAL', 'AMBAS'].includes(modalidad)) throw new HttpError(400, 'Modalidad inválida');
+    if (!(Number(tarifa) >= 0)) throw new HttpError(400, 'Tarifa inválida');
+    if (!Array.isArray(enfoques) || enfoques.length === 0) throw new HttpError(400, 'Selecciona al menos un enfoque');
+    const ids = [...new Set(enfoques.map(Number))];
+    if (ids.some((x) => !Number.isInteger(x) || x <= 0)) throw new HttpError(400, 'Enfoque inválido');
+    await tx(async (c) => {
+      await c.query(
+        'UPDATE especialista SET modalidad = $1, tarifa = $2, tarifa_social = $3 WHERE usuario_id = $4',
+        [modalidad, tarifa, Boolean(tarifaSocial), req.usuario.id],
+      );
+      await c.query('DELETE FROM especialista_enfoque WHERE especialista_id = $1', [req.usuario.id]);
+      for (const id of ids) {
+        await c.query('INSERT INTO especialista_enfoque (especialista_id, enfoque_id) VALUES ($1, $2)', [req.usuario.id, id]);
+      }
+    });
+    const { rows } = await query(
+      `SELECT s.modalidad, s.tarifa, s.tarifa_social,
+              COALESCE(array_agg(se.enfoque_id ORDER BY se.enfoque_id) FILTER (WHERE se.enfoque_id IS NOT NULL), '{}') AS enfoques
+       FROM especialista s LEFT JOIN especialista_enfoque se ON se.especialista_id = s.usuario_id
+       WHERE s.usuario_id = $1 GROUP BY s.usuario_id`,
+      [req.usuario.id],
+    );
+    res.json(rows[0]);
+  } catch (err) { next(err); }
+});
+
+// Mejora 4: foto de perfil (multipart/form-data, campo "foto").
+router.post('/yo/foto', requireAuth, requireRol('ESPECIALISTA'), recibirFoto, async (req, res, next) => {
+  try {
+    if (!req.file) throw new HttpError(400, 'Adjunta una foto JPG o PNG');
+    if (!firmaValida(req.file.path)) {
+      fs.rmSync(req.file.path, { force: true });
+      throw new HttpError(400, 'El archivo no es una imagen JPG o PNG válida');
+    }
+    const url = `/uploads/fotos/${req.file.filename}`;
+    const { rows } = await query(
+      'UPDATE especialista s SET foto_url = $1 FROM especialista anterior WHERE s.usuario_id = $2 AND anterior.usuario_id = s.usuario_id RETURNING anterior.foto_url AS anterior',
+      [url, req.usuario.id],
+    );
+    borrarFoto(rows[0]?.anterior);
+    res.status(201).json({ foto_url: url });
+  } catch (err) { next(err); }
+});
+
+// El especialista retira un horario libre.
+router.delete('/yo/horarios/:id', requireAuth, requireRol('ESPECIALISTA'), async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT especialista_id, estado FROM horario WHERE id = $1', [req.params.id]);
+    if (!rows[0]) throw new HttpError(404, 'Horario no encontrado');
+    if (rows[0].especialista_id !== req.usuario.id) throw new HttpError(403, 'El horario no es tuyo');
+    if (rows[0].estado !== 'LIBRE') throw new HttpError(409, 'Solo se retiran horarios libres');
+    await query('DELETE FROM horario WHERE id = $1', [req.params.id]);
+    res.status(204).end();
   } catch (err) { next(err); }
 });
 

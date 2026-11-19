@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { HttpError } = require('../errors');
+const { query } = require('../db');
 
 const SECRET = () => process.env.JWT_SECRET || 'cambiar-en-produccion';
 
@@ -13,10 +14,17 @@ function requireAuth(req, res, next) {
   if (!token) return next(new HttpError(401, 'Sesión requerida'));
   try {
     req.usuario = jwt.verify(token, SECRET());
-    return next();
   } catch {
     return next(new HttpError(401, 'Sesión inválida o expirada'));
   }
+  // CU-07: una cuenta suspendida o bloqueada pierde el acceso aunque su token siga vigente.
+  return query('SELECT estado_cuenta FROM usuario WHERE id = $1', [req.usuario.id])
+    .then(({ rows }) => {
+      if (!rows[0]) return next(new HttpError(401, 'Sesión inválida o expirada'));
+      if (rows[0].estado_cuenta !== 'ACTIVA') return next(new HttpError(403, 'Tu cuenta está suspendida o bloqueada'));
+      return next();
+    })
+    .catch(next);
 }
 
 // RNF-10: acceso restringido por roles.

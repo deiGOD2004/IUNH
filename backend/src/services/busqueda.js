@@ -23,7 +23,8 @@ function leerPreferencias(preferencias = {}) {
 // Especialistas candidatos: solo verificados y con cuenta activa.
 async function consultarCandidatos(db) {
   const { rows } = await db.query(
-    `SELECT s.usuario_id, u.nombre, s.modalidad, s.tarifa, s.tarifa_social, s.zona_horaria,
+    `SELECT s.usuario_id, u.nombre, s.modalidad, s.tarifa, s.tarifa_social, s.zona_horaria, s.foto_url,
+            s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba,
             COALESCE(array_agg(se.enfoque_id ORDER BY se.enfoque_id) FILTER (WHERE se.enfoque_id IS NOT NULL), '{}') AS enfoques,
             COALESCE(array_agg(en.nombre ORDER BY en.nombre) FILTER (WHERE en.id IS NOT NULL), '{}') AS nombres_enfoques
      FROM especialista s JOIN usuario u ON u.id = s.usuario_id

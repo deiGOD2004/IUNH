@@ -4,7 +4,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { query, tx, SQL_ROL } = require('../db');
 const { HttpError } = require('../errors');
-const { firmar, requireAuth } = require('../middleware/auth');
+const { firmar, requireAuth, requireRol } = require('../middleware/auth');
+const { enviarCorreo } = require('../services/correo');
 
 const router = express.Router();
 const VERSION_AVISO = '1.0';
@@ -68,6 +69,8 @@ router.post('/registro/paciente', async (req, res, next) => {
       );
       return u;
     });
+    // RF-01: confirmación de registro por correo (después del COMMIT).
+    await enviarCorreo(usuario.correo, 'IUHN · Bienvenida', `Hola, ${usuario.nombre}. Tu cuenta de paciente quedó creada.`);
     res.status(201).json({ token: firmar(usuario), usuario });
   } catch (err) {
     if (err.code === '23505' && err.constraint === 'usuario_correo_key') {
@@ -100,6 +103,8 @@ router.post('/registro/especialista', async (req, res, next) => {
       }
       return u;
     });
+    await enviarCorreo(usuario.correo, 'IUHN · Bienvenida',
+      `Hola, ${usuario.nombre}. Tu cuenta quedó creada. Envía tu solicitud de verificación de cédula desde tu panel.`);
     res.status(201).json({ token: firmar(usuario), usuario });
   } catch (err) {
     if (err.code === '23505' && err.constraint === 'usuario_correo_key') {
@@ -134,6 +139,42 @@ router.get('/yo', requireAuth, async (req, res, next) => {
   try {
     const { rows } = await query(`SELECT u.id, u.nombre, u.correo, ${SQL_ROL} AS rol FROM usuario u WHERE u.id = $1`, [req.usuario.id]);
     res.json(rows[0]);
+  } catch (err) { next(err); }
+});
+
+// Consentimiento de datos de salud: consultar, revocar y volver a otorgar (LFPDPPP).
+router.get('/consentimiento', requireAuth, requireRol('PACIENTE'), async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      'SELECT id, fecha_otorgado, version, vigente FROM consentimiento_datos_salud WHERE paciente_id = $1 ORDER BY fecha_otorgado DESC, id DESC',
+      [req.usuario.id],
+    );
+    res.json({ vigente: rows.some((r) => r.vigente), historial: rows });
+  } catch (err) { next(err); }
+});
+
+router.post('/consentimiento/revocar', requireAuth, requireRol('PACIENTE'), async (req, res, next) => {
+  try {
+    const { rowCount } = await query(
+      'UPDATE consentimiento_datos_salud SET vigente = false WHERE paciente_id = $1 AND vigente',
+      [req.usuario.id],
+    );
+    if (!rowCount) throw new HttpError(409, 'No tienes un consentimiento vigente');
+    res.json({ vigente: false });
+  } catch (err) { next(err); }
+});
+
+router.post('/consentimiento', requireAuth, requireRol('PACIENTE'), async (req, res, next) => {
+  try {
+    if (req.body.acepta_consentimiento !== true) throw new HttpError(400, 'Debes aceptar el aviso de privacidad');
+    await tx(async (c) => {
+      await c.query('UPDATE consentimiento_datos_salud SET vigente = false WHERE paciente_id = $1', [req.usuario.id]);
+      await c.query(
+        'INSERT INTO consentimiento_datos_salud (paciente_id, fecha_otorgado, version, vigente) VALUES ($1, now(), $2, true)',
+        [req.usuario.id, VERSION_AVISO],
+      );
+    });
+    res.status(201).json({ vigente: true });
   } catch (err) { next(err); }
 });
 
