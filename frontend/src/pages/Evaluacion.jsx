@@ -1,6 +1,6 @@
 // CU-02 Evaluación de 3 pasos. El ítem de riesgo interrumpe y muestra la alerta.
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth.jsx';
 import Alerta from './Alerta.jsx';
@@ -69,6 +69,7 @@ export default function Evaluacion() {
 
   return (
     <section className="tarjeta">
+      <p className="nota">Evaluación orientativa, no es un diagnóstico. <Link to="/evaluacion/acerca">¿Qué escalas usa y por qué?</Link></p>
       <ol className="pasos">{['Preferencias', 'Estado de ánimo', 'Ansiedad'].map((t, i) => <li key={t} className={paso === i + 1 ? 'activo' : ''}>{i + 1}. {t}</li>)}</ol>
       {paso === 1 && (
         <>

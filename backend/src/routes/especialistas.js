@@ -85,7 +85,7 @@ router.get('/:id/horarios', requireAuth, async (req, res, next) => {
        FROM horario h JOIN especialista s ON s.usuario_id = h.especialista_id
        WHERE h.especialista_id = $1 AND h.estado = 'LIBRE' AND h.inicio > now()
          AND ${sqlVerificado('s.usuario_id')}
-       ORDER BY h.inicio LIMIT 50`,
+       ORDER BY h.inicio LIMIT 200`,
       [req.params.id],
     );
     res.json(rows);

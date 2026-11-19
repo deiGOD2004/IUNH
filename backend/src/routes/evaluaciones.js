@@ -140,7 +140,8 @@ router.get('/:id/recomendaciones', requireRol('PACIENTE'), async (req, res, next
     const ev = await cargarEvaluacionAutorizada(req.params.id, req.usuario);
     const { rows } = await query(
       `SELECT r.posicion, r.compatibilidad_pct, r.fecha, u.id AS especialista_id, u.nombre,
-              s.modalidad, s.tarifa, s.tarifa_social, s.zona_horaria,
+              s.modalidad, s.tarifa, s.tarifa_social, s.zona_horaria, s.foto_url,
+              s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba,
               COALESCE(array_agg(en.nombre ORDER BY en.nombre) FILTER (WHERE en.id IS NOT NULL), '{}') AS enfoques
        FROM recomendacion r
        JOIN especialista s ON s.usuario_id = r.especialista_id

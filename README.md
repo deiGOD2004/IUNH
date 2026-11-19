@@ -9,7 +9,7 @@
   <img alt="Node" src="https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
-  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-14%20pasan-1F6E5E">
+  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-26%20pasan-1F6E5E">
 </p>
 
 <p align="center">
@@ -204,7 +204,7 @@ El PHQ-9 completo se descartó como instrumento principal porque su validación 
 
 ## Casos de uso implementados
 
-Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagramas/secuencia/casos-de-uso/`](docs/diagramas/secuencia/casos-de-uso/)). De los 8 diagramas se implementaron los 5 que forman el recorrido completo del paciente, de la cuenta a la cita. Iniciar sesión y registrar especialista se implementaron como apoyo de CU-01 y CU-04. Publicar artículo queda para la siguiente versión. La descripción completa de cada caso (flujos, errores, diagramas y capturas) está en [`docs/casos-de-uso.md`](docs/casos-de-uso.md).
+Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagramas/secuencia/casos-de-uso/`](docs/diagramas/secuencia/casos-de-uso/)). Los 8 diagramas están implementados: los 5 del recorrido del paciente (CU-01 a CU-05), Publicar artículo (CU-06) e Iniciar sesión y Registrar especialista como apoyo de CU-01 y CU-04. La versión 3 agrega CU-07 Gestionar reportes (RF-12), que no tiene diagrama de secuencia. Así quedan cubiertos los 12 requerimientos funcionales (ver la [matriz de trazabilidad](docs/pruebas/plan-de-pruebas.md#matriz-de-trazabilidad)). La descripción completa de cada caso (flujos, errores, diagramas y capturas) está en [`docs/casos-de-uso.md`](docs/casos-de-uso.md).
 
 | Caso de uso | Diagrama de secuencia | Actor | Sprint | Tablas |
 |---|---|---|---|---|
@@ -212,7 +212,9 @@ Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagra
 | CU-02 Evaluar PEE | Evaluar PEE | Paciente | 4 | consentimiento_datos_salud, evaluacion_emocional, respuesta, escala, recomendacion |
 | CU-03 Buscar especialistas | Buscar especialistas | Paciente | 6 | especialista, especialista_enfoque, enfoque, solicitud_verificacion, evaluacion_emocional |
 | CU-04 Verificar especialista | Verificar especialista (+ Registrar especialista) | Administrador, Especialista | 5 | especialista, especialista_enfoque, solicitud_verificacion |
-| CU-05 Reservar cita | Reservar cita | Paciente, Especialista | 7 | horario, cita |
+| CU-05 Reservar cita | Reservar cita | Paciente, Especialista | 7 | horario, cita, notificacion |
+| CU-06 Publicar artículo | Publicar artículo | Especialista, Administrador, Visitante | 7 | articulo, notificacion |
+| CU-07 Gestionar reportes | — (RF-12) | Paciente, Especialista, Administrador | 8 | reporte, usuario, notificacion |
 
 **Diferencias con los diagramas.** Los diagramas usan Supabase Auth y Supabase Storage. Esta versión no: la base de datos v1 guarda `usuario.contrasena_hash`, así que la API hace el registro y la sesión (bcrypt + JWT) y los documentos de la cédula se guardan como liga en `solicitud_verificacion.documento_url`. Además se agregaron pasos que los diagramas no muestran y que el sistema necesita: consentimiento de datos de salud, alerta de riesgo y transacción con bloqueo en la reserva.
 
@@ -273,6 +275,7 @@ Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagra
   4. El administrador aprueba o rechaza. La solicitud pasa a VERIFICADO o RECHAZADO y guarda quién la resolvió.
   5. El especialista recibe un correo con la decisión. Si fue aprobado, aparece en el directorio y en las recomendaciones.
 - **Flujos alternos:** rechazo sin motivo → 400; solicitud ya resuelta → 409; quien no es administrador → 403; servicio sin respuesta → "no se pudo confirmar" y el administrador coteja a mano.
+- **Versión 3:** la comprobación corre sola al crear la solicitud y queda en `observaciones` (`[AUTO] Coincide`, `[AUTO] No coincide` o `[AUTO] Sin respuesta`). La solicitud siempre queda PENDIENTE: las que coinciden aparecen primero con el botón "Confirmar verificación" y el administrador da el último paso. El especialista puede subir la imagen del QR y el navegador la lee con `BarcodeDetector` cuando existe.
 - **Código:** `backend/src/routes/verificacion.js`, `backend/src/services/verificacion.js`, `frontend/src/pages/PanelAdmin.jsx`, `frontend/src/pages/RegistroEspecialista.jsx`.
 
 <img src="docs/img/cu04_verificar.png" width="560" alt="Verificación de la cédula por el administrador">
@@ -285,11 +288,45 @@ Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagra
 - **Precondición:** especialista verificado con horarios libres futuros.
 - **Flujo principal:**
   1. El paciente selecciona especialista y horario.
-  2. La API valida al usuario y, en una transacción, bloquea el horario (`SELECT … FOR UPDATE`), comprueba que siga LIBRE, lo marca RESERVADO y crea la cita PENDIENTE.
+  2. La API valida al usuario y, en una transacción, bloquea el horario (`SELECT … FOR UPDATE`), comprueba que siga LIBRE, lo marca RESERVADO y crea la cita POR_CONFIRMAR y la notificación al especialista.
   3. Tras el COMMIT, pide al servicio de correo el aviso al especialista.
   4. La interfaz muestra la confirmación. El especialista confirma la cita y el paciente recibe un correo.
 - **Flujos alternos:** horario ocupado → 409 y la interfaz pide otro horario; cancelación → la cita pasa a CANCELADA y el horario vuelve a LIBRE; falla del correo → la reserva se conserva.
-- **Código:** `backend/src/routes/citas.js`, `frontend/src/pages/Reservar.jsx`, `frontend/src/pages/PanelEspecialista.jsx`.
+- **Versión 3:** vista semanal tipo calendario, notificaciones en la app (reservar, confirmar, cancelar con motivo), liga "Agregar a Google Calendar", descarga `.ics` (solo participantes) y "Mis citas" con foto, enfoques, modalidad y tarifa.
+- **Código:** `backend/src/routes/citas.js`, `backend/src/services/calendario.js`, `backend/src/services/notificaciones.js`, `frontend/src/pages/Reservar.jsx`, `frontend/src/pages/MisCitas.jsx`, `frontend/src/pages/PanelEspecialista.jsx`.
+
+<img src="docs/img/cu05_agenda_semanal.png" width="560" alt="Agenda semanal del especialista">
+
+</details>
+
+<details>
+<summary><strong>CU-06 Publicar artículo (RF-10 y RF-11)</strong></summary>
+
+- **Precondición:** especialista **verificado** (si no, 403).
+- **Flujo principal:**
+  1. El especialista redacta el artículo (título de 5 a 200 caracteres, contenido de al menos 50) y lo guarda en BORRADOR.
+  2. Lo envía a revisión (EN_REVISION). Solo el autor edita, borra o envía, y solo en BORRADOR (si no, 409).
+  3. El administrador lo publica (PUBLICADO, `fecha_publicacion = hoy`) o lo regresa a BORRADOR con un motivo obligatorio.
+  4. El autor recibe notificación y correo. El blog público muestra solo lo publicado, del más reciente al más antiguo, como texto plano.
+- **Código:** `backend/src/routes/articulos.js`, `backend/src/services/articulos.js`, `frontend/src/pages/Blog.jsx`, `Articulo.jsx`, `MisArticulos.jsx`, `PanelAdmin.jsx`.
+
+<img src="docs/img/cu06_blog.png" width="560" alt="Blog público">
+
+</details>
+
+<details>
+<summary><strong>CU-07 Gestionar reportes (RF-12)</strong></summary>
+
+- **Precondición:** el reportante (paciente o especialista) tuvo una cita con la persona reportada (si no, 403).
+- **Flujo principal:**
+  1. Desde "Mis citas" o su panel, el usuario describe el problema (10 a 1000 caracteres). El reporte queda ABIERTO; solo uno abierto por pareja (409).
+  2. El administrador ve los reportes con el total por usuario y los toma en revisión (EN_REVISION).
+  3. Lo cierra con una resolución obligatoria y una sanción: ninguna, suspender o bloquear la cuenta. Un administrador no se puede sancionar.
+  4. La cuenta sancionada pierde el acceso al instante (aunque su sesión siga vigente), sale del directorio y recibe un correo. El reportante recibe una notificación. El administrador puede reactivar la cuenta.
+  5. Anomalías: el panel lista a los usuarios con 3 o más cancelaciones en 30 días.
+- **Código:** `backend/src/routes/reportes.js`, `backend/src/middleware/auth.js`, `frontend/src/pages/AdminReportes.jsx`, `frontend/src/componentes/Reportar.jsx`.
+
+<img src="docs/img/cu07_reportes.png" width="560" alt="Reportes de usuarios">
 
 </details>
 
@@ -358,7 +395,24 @@ flowchart LR
 | `POST /api/citas` | Paciente | CU-05 |
 | `GET /api/citas/mias` | Paciente o especialista | CU-05 |
 | `PATCH /api/citas/:id/confirmar` | Especialista dueño | CU-05 |
-| `PATCH /api/citas/:id/cancelar` | Paciente o especialista dueño | CU-05 |
+| `PATCH /api/citas/:id/cancelar` (`{ motivo? }`) | Paciente o especialista dueño | CU-05 |
+| `PATCH /api/citas/:id/completar` | Especialista dueño | CU-05 |
+| `GET /api/citas/:id/ics` | Paciente o especialista de la cita | CU-05 |
+| `GET /api/especialistas/:id` | Público (solo verificados) | CU-05 |
+| `PUT /api/especialistas/yo/perfil` | Especialista | RF-07 |
+| `POST /api/especialistas/yo/foto` (multipart, campo `foto`) | Especialista | CU-05 |
+| `DELETE /api/especialistas/yo/horarios/:id` | Especialista dueño (solo LIBRE) | RF-08 |
+| `GET /api/notificaciones` · `GET /api/notificaciones/no-leidas` | Con sesión | CU-05 |
+| `PATCH /api/notificaciones/:id/leida` · `PATCH /api/notificaciones/leidas` | Dueño | CU-05 |
+| `GET /api/articulos` · `GET /api/articulos/:id` | Público (solo PUBLICADO) | CU-06 |
+| `GET /api/articulos/yo/mios` | Especialista | CU-06 |
+| `POST /api/articulos` · `PUT /api/articulos/:id` · `DELETE /api/articulos/:id` · `POST /api/articulos/:id/enviar` | Especialista verificado autor | CU-06 |
+| `GET /api/articulos/admin/pendientes` · `PATCH /api/articulos/admin/:id` | Administrador | CU-06 |
+| `POST /api/reportes` · `GET /api/reportes/mios` | Paciente o especialista | CU-07 |
+| `GET /api/reportes/admin?estado=` · `GET /api/reportes/admin/anomalias` | Administrador | CU-07 |
+| `PATCH /api/reportes/admin/:id` · `PATCH /api/reportes/admin/usuarios/:id/reactivar` | Administrador | CU-07 |
+| `GET /api/auth/consentimiento` · `POST /api/auth/consentimiento` · `POST /api/auth/consentimiento/revocar` | Paciente | CU-01 |
+| `GET /api/admin/metricas` | Administrador | Metas del piloto |
 
 Errores en JSON `{ "error": "..." }` con códigos 400, 401, 403, 404 y 409. Las violaciones de restricciones de PostgreSQL se traducen a 400 o 409 sin exponer detalles internos.
 
@@ -417,7 +471,7 @@ Errores en JSON `{ "error": "..." }` con códigos 400, 401, 403, 404 y 409. Las 
 | metodo_verificacion_t | CONSULTA_SEP, CODIGO_QR, MANUAL |
 | nivel_orientativo_t | SIN_SINTOMAS_RELEVANTES, SINTOMAS_LEVES, SE_RECOMIENDA_APOYO |
 | estado_horario_t | LIBRE, BLOQUEADO, RESERVADO |
-| estado_cita_t | PENDIENTE, CONFIRMADA, CANCELADA, COMPLETADA |
+| estado_cita_t | POR_CONFIRMAR, CONFIRMADA, CANCELADA, COMPLETADA |
 | estado_reporte_t | ABIERTO, EN_REVISION, CERRADO |
 | estado_articulo_t | BORRADOR, EN_REVISION, PUBLICADO |
 
@@ -438,7 +492,7 @@ sequenceDiagram
     API->>DB: BEGIN · SELECT horario 42 FOR UPDATE
     Note over DB: la fila queda bloqueada para B
     API->>DB: UPDATE horario → RESERVADO · INSERT cita · COMMIT
-    API-->>A: 201 cita PENDIENTE
+    API-->>A: 201 cita POR_CONFIRMAR
     API->>DB: BEGIN · SELECT horario 42 FOR UPDATE
     DB-->>API: estado = RESERVADO
     API->>DB: ROLLBACK
@@ -487,12 +541,24 @@ cd backend && npm test
 | CU-05 Reserva | Dos reservas simultáneas (una gana), especialista de la cita = el del horario, correo, confirmación, RNF-10, cancelar libera el horario |
 | Agenda | Rechaza horarios encimados (409) y con fin antes del inicio (400) |
 | Motor (4 unitarias) | Desempate por tarifa social, fórmula 70/30, puntos de corte, ítem inverso |
+| CU-06 Blog | No verificado 403, validación 400, BORRADOR → EN_REVISION → PUBLICADO, ajeno 403, regresar sin motivo 400, publicado no se edita (409), correo al autor |
+| Notificaciones | Reservar → confirmar → cancelar avisan a la persona correcta, en la app y por correo; solo el dueño marca como leída |
+| Calendario | Liga de Google Calendar y `.ics` con fechas UTC; solo los participantes descargan el `.ics` |
+| Mis citas y foto | Solo sus citas con foto, enfoques, modalidad y tarifa; foto JPG/PNG ≤ 2 MB con firma válida |
+| Verificación automática | QR oficial → `[AUTO] Coincide` y PENDIENTE; servicio de consulta simulado: coincide, no coincide y tiempo agotado → `[AUTO] Sin respuesta` |
+| CU-07 Reportes | Solo con cita previa, uno abierto a la vez, sanción que bloquea sesión y login, reactivación, anomalías |
+| Consentimiento | Revocar impide guardar evaluaciones; otorgar de nuevo lo reactiva |
+| Perfil y métricas | Edición de perfil, retiro de horarios, perfil público solo verificados, métricas solo para el administrador |
+| Cuentas de prueba (2) | Un solo administrador, idempotencia, sin contraseñas en consola, artículo de prueba único y publicado |
+| Migraciones | `db:migrar` convierte la BD v1 con datos sin perder filas y no repite migraciones |
+
+**Plan de pruebas y evidencias.** El [plan de pruebas](docs/pruebas/plan-de-pruebas.md) traza cada requerimiento (RF-01 a RF-12 y RNF-01 a RNF-10) a sus casos de prueba. `e2e/plan-de-pruebas.cjs` ejecuta los 26 casos de aceptación en Chromium con Playwright y guarda una captura por paso en [`docs/pruebas/evidencias/`](docs/pruebas/evidencias/). `npm run estres` lanza 100 solicitudes simultáneas por endpoint crítico y exige p95 < 2 s (RNF-01 y RNF-09).
 
 Las pruebas de aceptación corren contra **PostgreSQL real**, no contra simulaciones, porque las transacciones y los bloqueos son parte de la lógica. GitHub Actions ejecuta toda la batería y compila el frontend en cada push y pull request.
 
 ## Diagramas
 
-Todos están en [`docs/diagramas/`](docs/diagramas/).
+Todos están en [`docs/diagramas/`](docs/diagramas/). La documentación de las escalas (CESD-7, GAD-7, ítem 9 del PHQ-9 y su relación con el PEE) está en [`docs/instrumentos/`](docs/instrumentos/).
 
 ### Diagrama de clases
 
@@ -516,6 +582,8 @@ Cinco bloques: registro y consentimiento, evaluación con alerta, recomendación
 </details>
 
 ### Modelo E-R
+
+La versión 3 agrega la tabla `notificacion`, `especialista.foto_url`, `reporte.resolucion` y `reporte.sancion`, y cambia el estado inicial de la cita a `POR_CONFIRMAR` (migraciones 002 a 005).
 
 Implementación: [PNG](docs/diagramas/er/IUHN_modelo_ER.png) · [PDF](docs/diagramas/er/IUHN_modelo_ER.pdf) · [SVG](docs/diagramas/er/IUHN_modelo_ER.svg) · [Mermaid](docs/diagramas/er/IUHN_modelo_ER.mmd)
 
@@ -575,6 +643,8 @@ cp .env.example .env            # ajusta DATABASE_URL y JWT_SECRET
 npm install
 npm run db:init                 # crea el esquema (borra el anterior)
 npm run db:seed                 # datos de demostración
+npm run db:cuentas-prueba       # administrador único + especialista de prueba (variables ADMIN_* y ESPECIALISTA_PRUEBA_*)
+npm run db:articulo-prueba      # 1 artículo de prueba publicado en el blog
 npm run dev                     # http://localhost:3000
 
 # 3. Frontend (otra terminal)
@@ -582,6 +652,12 @@ cd frontend
 npm install
 npm run dev                     # http://localhost:5173
 ```
+
+Para actualizar una base existente **sin perder datos** usa `npm run db:migrar`: aplica en orden las migraciones pendientes de [`db/migraciones/`](db/migraciones/) y las registra en la tabla `migracion` (`db:init` crea el esquema final y las marca como aplicadas).
+
+`db:seed` crea su propio administrador de demostración (admin@demo.iuhn.mx). Con datos de demostración, ese es el administrador único y `db:cuentas-prueba` solo acepta `ADMIN_CORREO=admin@demo.iuhn.mx`; sin `db:seed`, el script crea el administrador.
+
+Variables opcionales: `SEP_CONSULTA_URL` (servicio de consulta de cédulas: `GET <url>?cedula=N` que responde JSON con `cedula` y `nombre`; no hay URL oficial pública, así que sin ella la consulta queda "sin respuesta" y pasa a revisión manual) y `UPLOADS_DIR` (carpeta de fotos).
 
 Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios):
 
@@ -597,15 +673,17 @@ Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios)
 ```
 ├── backend/
 │   ├── src/
-│   │   ├── routes/         auth · evaluaciones · verificacion · especialistas · citas
-│   │   ├── services/       escalas · motorRecomendacion · busqueda · verificacion · correo
-│   │   ├── middleware/     autenticación y roles
-│   │   └── scripts/        initDb · seed
-│   └── test/               aceptación (BD real) y unitarias
+│   │   ├── routes/         auth · evaluaciones · verificacion · especialistas · citas · articulos · notificaciones · reportes · admin
+│   │   ├── services/       escalas · motorRecomendacion · busqueda · verificacion · correo · notificaciones · calendario · fotos · articulos
+│   │   ├── middleware/     autenticación, roles y cuenta activa
+│   │   └── scripts/        initDb · seed · migrar · crearCuentasPrueba · crearArticuloPrueba · estres
+│   └── test/               aceptación (BD real), migraciones, cuentas de prueba y unitarias
 ├── frontend/src/
-│   └── pages/              registro · evaluación · resultado · búsqueda · reserva · paneles
-├── db/                     schema.sql y DBML del modelo
-├── docs/                   diagramas (E-R, clases, secuencia) y capturas
+│   ├── pages/              registro · evaluación · búsqueda · reserva semanal · mis citas · blog · notificaciones · paneles · reportes
+│   └── componentes/        Avatar · Reportar · Prueba
+├── db/                     schema.sql, DBML, migraciones/ y version1/
+├── e2e/                    casos de aceptación en navegador con capturas (Playwright)
+├── docs/                   diagramas, instrumentos/, pruebas/ (plan y evidencias) y capturas
 └── .github/workflows/      CI
 ```
 
@@ -613,10 +691,10 @@ Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios)
 
 | Estado | Entrega |
 |---|---|
-| Hecho | Registrar paciente, evaluar PEE con alerta, buscar especialistas con filtros, verificar especialista, reservar cita |
-| Siguiente | Cifrado de respuestas en reposo, despliegue con HTTPS (Vercel + Render), revocación del consentimiento desde la interfaz |
-| Siguiente | Consulta automática al Registro Nacional de Profesionistas y lectura de la imagen del QR (hoy se valida la liga del QR) |
-| Siguiente | Publicar artículo (blog con revisión del administrador) y reportes entre usuarios (las tablas ya existen) |
+| Hecho (v1-v2) | Registrar paciente, evaluar PEE con alerta, buscar especialistas con filtros, verificar especialista, reservar cita |
+| Hecho (v3) | Blog con revisión (CU-06), reportes con sanción (CU-07), notificaciones, agenda semanal, Google Calendar y `.ics`, foto de perfil, verificación automática con confirmación del administrador, lectura del QR en el navegador, consentimiento revocable, migraciones, prueba de estrés y plan de pruebas con evidencias |
+| Siguiente | Cifrado de respuestas en reposo, despliegue con HTTPS (Vercel + Render) para verificar RNF-02 y RNF-04 |
+| Siguiente | Sincronización opcional con Google Calendar por OAuth (nivel B) y servicio real de consulta de cédulas cuando exista uno estable |
 | Validación | Piloto con 10 usuarios: tiempo de búsqueda, verificación al 100 % y al menos 60 % de reservas tras la evaluación |
 | Fase 2 | Chat, videollamada, pagos y notificaciones push |
 

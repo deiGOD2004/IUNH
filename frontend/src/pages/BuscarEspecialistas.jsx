@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { MODALIDAD, dinero } from '../api';
+import Avatar from '../componentes/Avatar.jsx';
+import Prueba from '../componentes/Prueba.jsx';
 
 export default function BuscarEspecialistas() {
   const { llamar } = useAuth();
@@ -68,7 +70,8 @@ export default function BuscarEspecialistas() {
           {res.resultados.map((r) => (
             <article key={r.especialista_id} className="tarjeta especialista">
               <div className="pct">{Number(r.compatibilidad_pct).toFixed(0)}%</div>
-              <h4>{r.posicion}. {r.nombre}</h4>
+              <Avatar nombre={r.nombre} foto={r.foto_url} />
+              <h4>{r.posicion}. {r.nombre} <Prueba si={r.cuenta_prueba} /></h4>
               <p>{MODALIDAD[r.modalidad]} · {dinero(r.tarifa)} {r.tarifa_social && <span className="etiqueta">Tarifa social</span>}</p>
               <p className="nota">{r.enfoques.join(', ')}</p>
               <Link className="boton" to={`/especialistas/${r.especialista_id}/reservar`} state={{ nombre: r.nombre }}>Ver horarios</Link>

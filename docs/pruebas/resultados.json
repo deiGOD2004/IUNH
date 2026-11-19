@@ -1,0 +1,299 @@
+[
+  {
+    "id": "CP-01",
+    "nombre": "Registro de paciente con consentimiento",
+    "resultado": "PASA",
+    "observaciones": "Sin consentimiento el botón queda deshabilitado; con consentimiento se crea la cuenta y se redirige a la evaluación (RNF-07).",
+    "evidencias": [
+      "CP-01_1_sin_consentimiento.png",
+      "CP-01_2_formulario_completo.png",
+      "CP-01_3_cuenta_creada.png"
+    ],
+    "ms": 1293
+  },
+  {
+    "id": "CP-02",
+    "nombre": "Registro rechazado: menor de edad y correo duplicado",
+    "resultado": "PASA",
+    "observaciones": "La API responde 400 (menor de edad) y 409 (correo duplicado) y la interfaz muestra el mensaje.",
+    "evidencias": [
+      "CP-02_1_menor_de_edad.png",
+      "CP-02_2_correo_duplicado.png"
+    ],
+    "ms": 1098
+  },
+  {
+    "id": "CP-03",
+    "nombre": "Inicio de sesión y redirección al panel según el rol",
+    "resultado": "PASA",
+    "observaciones": "Paciente → /paciente, especialista → /especialista, administrador → /admin; credenciales incorrectas → 401.",
+    "evidencias": [
+      "CP-03_1_credenciales_incorrectas.png",
+      "CP-03_2_paciente.png",
+      "CP-03_3_especialista.png",
+      "CP-03_4_admin.png"
+    ],
+    "ms": 2170
+  },
+  {
+    "id": "CP-04",
+    "nombre": "Evaluación PEE de 3 pasos y resultado orientativo guardado",
+    "resultado": "PASA",
+    "observaciones": "Evaluación #1: CESD-7 = 12 (≥ 9), GAD-7 = 6, 15 respuestas guardadas; nivel \"Se recomienda buscar apoyo\" y recomendaciones ordenadas por compatibilidad.",
+    "evidencias": [
+      "CP-04_1_paso1_preferencias.png",
+      "CP-04_2_paso2_cesd7_riesgo.png",
+      "CP-04_3_paso3_gad7.png",
+      "CP-04_4_resultado_y_recomendaciones.png"
+    ],
+    "ms": 2462
+  },
+  {
+    "id": "CP-05",
+    "nombre": "Ítem de riesgo positivo interrumpe la evaluación y muestra la alerta",
+    "resultado": "PASA",
+    "observaciones": "Con \"Varios días\" en el ítem 9 la evaluación se detiene sin pedir el GAD-7 y muestra Línea de la Vida y 911.",
+    "evidencias": [
+      "CP-05_1_alerta_urgencia.png"
+    ],
+    "ms": 1056
+  },
+  {
+    "id": "CP-06",
+    "nombre": "Búsqueda de especialistas con filtros y porcentaje de compatibilidad",
+    "resultado": "PASA",
+    "observaciones": "Solo aparecen especialistas verificados; el filtro presencial excluye a quienes solo atienden en línea; con presupuesto de $100 se muestra el mensaje de lista vacía.",
+    "evidencias": [
+      "CP-06_1_sin_filtros.png",
+      "CP-06_2_filtro_presencial.png",
+      "CP-06_3_sin_resultados.png"
+    ],
+    "ms": 1943
+  },
+  {
+    "id": "CP-07",
+    "nombre": "Prioridad a tarifa social o pro-bono a igual compatibilidad",
+    "resultado": "PASA",
+    "observaciones": "Orden devuelto: Jorge 100 % (social), Laura 100 % (social), Mariana 100 %, Andrés 100 %.",
+    "evidencias": [
+      "CP-07_1_configurar_tarifa_social.png",
+      "CP-07_2_orden_resultados.png"
+    ],
+    "ms": 1525
+  },
+  {
+    "id": "CP-08",
+    "nombre": "Registro de especialista y verificación automática por QR de la cédula",
+    "resultado": "PASA",
+    "observaciones": "Al enviar la liga oficial del QR, el sistema la comprueba al instante ([AUTO] Coincide) y la solicitud queda PENDIENTE para el administrador.",
+    "evidencias": [
+      "CP-08_1_registro_especialista.png",
+      "CP-08_2_panel_sin_verificar.png",
+      "CP-08_3_solicitud_auto_coincide.png"
+    ],
+    "ms": 1311
+  },
+  {
+    "id": "CP-09",
+    "nombre": "Consulta SEP sin respuesta: alerta clara y revisión manual (RNF-05)",
+    "resultado": "PASA",
+    "observaciones": "Sin servicio de consulta disponible la solicitud no falla: queda PENDIENTE con \"[AUTO] Sin respuesta … Pasa a revisión manual\". La prueba automatizada simula además un servicio caído (tiempo límite) y uno que no coincide.",
+    "evidencias": [
+      "CP-09_1_sep_sin_respuesta.png"
+    ],
+    "ms": 815
+  },
+  {
+    "id": "CP-10",
+    "nombre": "El administrador confirma la verificación y el perfil se vuelve visible",
+    "resultado": "PASA",
+    "observaciones": "Las solicitudes que coinciden aparecen primero con el botón \"Confirmar verificación\"; al confirmar, el especialista aparece en el directorio y recibe notificación y correo.",
+    "evidencias": [
+      "CP-10_1_panel_admin_solicitudes.png",
+      "CP-10_2_verificacion_confirmada.png",
+      "CP-10_3_panel_especialista_verificado.png",
+      "CP-10_4_notificacion_verificado.png"
+    ],
+    "ms": 1976
+  },
+  {
+    "id": "CP-11",
+    "nombre": "Foto de perfil del especialista y agenda semanal (vista tipo calendario)",
+    "resultado": "PASA",
+    "observaciones": "La foto (PNG, menor a 2 MB) se guarda con nombre aleatorio y se muestra en la agenda y en Mis citas. Agenda: columnas por día, filas por hora, en la zona horaria del especialista, con navegación entre semanas.",
+    "evidencias": [
+      "CP-11_0_foto_subida.png",
+      "CP-11_1_vista_semanal.png",
+      "CP-11_2_semana_siguiente.png"
+    ],
+    "ms": 1864
+  },
+  {
+    "id": "CP-12",
+    "nombre": "Reserva de cita: queda \"Por confirmar\" y se notifica al especialista",
+    "resultado": "PASA",
+    "observaciones": "Cita #1 creada en POR_CONFIRMAR; el horario pasa a RESERVADO; el especialista ve la campana con contador y la notificación (y recibe correo).",
+    "evidencias": [
+      "CP-12_1_confirmar_horario.png",
+      "CP-12_2_mis_citas_por_confirmar.png",
+      "CP-12_3_campana_especialista.png",
+      "CP-12_4_notificacion_nueva_cita.png"
+    ],
+    "ms": 2291
+  },
+  {
+    "id": "CP-13",
+    "nombre": "El especialista confirma; el paciente ve \"Confirmada\", Google Calendar y .ics",
+    "resultado": "PASA",
+    "observaciones": "Liga: https://calendar.google.com/calendar/render?action=TEMPLATE&text=Cita+IUHN+con+Laura+Méndez+Ruiz&dates=2026112… · .ics con DTSTART:20261120T150000Z.",
+    "evidencias": [
+      "CP-13_1_panel_citas_especialista.png",
+      "CP-13_2_cita_confirmada_paciente.png",
+      "CP-13_3_notificacion_confirmada.png"
+    ],
+    "ms": 1880
+  },
+  {
+    "id": "CP-14",
+    "nombre": "Cancelación con motivo libera el horario y avisa a la otra parte",
+    "resultado": "PASA",
+    "observaciones": "El horario vuelve a LIBRE y el especialista recibe la notificación con el motivo.",
+    "evidencias": [
+      "CP-14_1_cancelar_con_motivo.png",
+      "CP-14_2_cita_cancelada.png",
+      "CP-14_3_notificacion_cancelacion.png"
+    ],
+    "ms": 2568
+  },
+  {
+    "id": "CP-15",
+    "nombre": "Solo el especialista con cita activa ve la evaluación del paciente",
+    "resultado": "PASA",
+    "observaciones": "Especialista con cita: ve puntajes y respuestas. Otro especialista: 403 \"No tienes acceso a esta evaluación\".",
+    "evidencias": [
+      "CP-15_1_especialista_con_cita.png",
+      "CP-15_2_otro_especialista_403.png"
+    ],
+    "ms": 1580
+  },
+  {
+    "id": "CP-16",
+    "nombre": "El especialista verificado redacta un artículo y lo envía a revisión",
+    "resultado": "PASA",
+    "observaciones": "Estado BORRADOR → EN_REVISION. Un especialista no verificado recibe 403 al intentar escribir.",
+    "evidencias": [
+      "CP-16_1_borrador_guardado.png",
+      "CP-16_2_en_revision.png"
+    ],
+    "ms": 1291
+  },
+  {
+    "id": "CP-17",
+    "nombre": "Cuentas de prueba: administrador único y especialista sin cédula real, con artículo de prueba",
+    "resultado": "PASA",
+    "observaciones": "Los scripts son idempotentes, nunca imprimen contraseñas y no permiten un segundo administrador; el artículo de prueba se publica una sola vez con la etiqueta \"Cuenta de prueba\".",
+    "evidencias": [
+      "CP-17_1_scripts.png",
+      "CP-17_2_blog_etiqueta_prueba.png"
+    ],
+    "ms": 1298
+  },
+  {
+    "id": "CP-18",
+    "nombre": "El administrador publica el artículo y aparece en el blog público",
+    "resultado": "PASA",
+    "observaciones": "Un visitante sin sesión ve la lista (más reciente primero) y el artículo completo; el artículo de prueba lleva la etiqueta \"Cuenta de prueba\".",
+    "evidencias": [
+      "CP-18_1_articulo_en_revision.png",
+      "CP-18_2_blog_publico_visitante.png",
+      "CP-18_3_lectura_articulo.png"
+    ],
+    "ms": 1684
+  },
+  {
+    "id": "CP-19",
+    "nombre": "El paciente reporta a un especialista con quien tuvo cita",
+    "resultado": "PASA",
+    "observaciones": "Reporte creado en estado ABIERTO. Reportar a alguien sin cita previa responde 403.",
+    "evidencias": [
+      "CP-19_1_formulario_reporte.png",
+      "CP-19_2_reporte_enviado.png"
+    ],
+    "ms": 1177
+  },
+  {
+    "id": "CP-20",
+    "nombre": "El administrador revisa el reporte, sanciona y la cuenta pierde el acceso",
+    "resultado": "PASA",
+    "observaciones": "Reporte ABIERTO → EN_REVISION → CERRADO con sanción SUSPENDIDA: el login responde 403 y el perfil sale del directorio. Después se reactivó la cuenta.",
+    "evidencias": [
+      "CP-20_1_lista_reportes.png",
+      "CP-20_2_resolver_con_sancion.png",
+      "CP-20_3_reporte_cerrado.png",
+      "CP-20_4_login_cuenta_suspendida.png"
+    ],
+    "ms": 2110
+  },
+  {
+    "id": "CP-21",
+    "nombre": "Panel del administrador con indicadores del piloto",
+    "resultado": "PASA",
+    "observaciones": "Reserva tras evaluación: 100 %; verificados 6 de 8.",
+    "evidencias": [
+      "CP-21_1_metricas.png"
+    ],
+    "ms": 800
+  },
+  {
+    "id": "CP-22",
+    "nombre": "Diseño responsive en celular (RNF-06)",
+    "resultado": "PASA",
+    "observaciones": "iPhone 13 (390 × 844): sin desplazamiento horizontal; la barra y las tarjetas se apilan.",
+    "evidencias": [
+      "CP-22_1_portada_movil.png",
+      "CP-22_2_blog_movil.png",
+      "CP-22_3_mis_citas_movil.png"
+    ],
+    "ms": 1433
+  },
+  {
+    "id": "CP-23",
+    "nombre": "Revocar y volver a otorgar el consentimiento de datos de salud",
+    "resultado": "PASA",
+    "observaciones": "Sin consentimiento vigente la API rechaza guardar evaluaciones (403); al otorgarlo de nuevo se reactiva.",
+    "evidencias": [
+      "CP-23_1_consentimiento_revocado.png"
+    ],
+    "ms": 922
+  },
+  {
+    "id": "CP-24",
+    "nombre": "Contraseñas almacenadas con bcrypt, nunca en texto plano (RNF-03)",
+    "resultado": "PASA",
+    "observaciones": "Todas las contraseñas son hashes bcrypt de costo 10 ($2a$10$…, 60 caracteres).",
+    "evidencias": [
+      "CP-24_1_psql_hashes.png"
+    ],
+    "ms": 415
+  },
+  {
+    "id": "CP-25",
+    "nombre": "Concurrencia: 100 solicitudes simultáneas por endpoint con p95 < 2 s (RNF-09 y RNF-01)",
+    "resultado": "PASA",
+    "observaciones": "GET /api/especialistas (directorio): p95 109 ms, 0 errores; GET /api/especialistas/buscar (motor): p95 114 ms, 0 errores; GET /api/articulos (blog): p95 57 ms, 0 errores; GET /api/evaluaciones/mias (PEE): p95 78 ms, 0 errores.",
+    "evidencias": [
+      "CP-25_1_estres.png"
+    ],
+    "ms": 948
+  },
+  {
+    "id": "CP-26",
+    "nombre": "Suite de pruebas automatizadas del backend (unitarias, de aceptación y de migración)",
+    "resultado": "PASA",
+    "observaciones": "26 de 26 pruebas pasan (node:test + supertest contra PostgreSQL real).",
+    "evidencias": [
+      "CP-26_1_npm_test.png"
+    ],
+    "ms": 7776
+  }
+]
