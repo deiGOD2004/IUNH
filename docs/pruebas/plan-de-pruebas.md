@@ -121,7 +121,7 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 **Evaluación PEE de 3 pasos y resultado guardado** · RF-04, RF-05, RF-06, RNF-07 · CU-02 · Aceptación (navegador)
 
 - **Precondiciones:** Paciente con sesión y consentimiento vigente.
-- **Pasos:** 1) Paso 1: modalidad En línea, enfoque Cognitivo-conductual, presupuesto $500. 2) Paso 2: contestar CESD-7 e ítem de riesgo "Ningún día". 3) Paso 3: contestar GAD-7. 4) Ver el resultado.
+- **Pasos:** 1) Paso 1: modalidad En línea, presupuesto $500. 2) Paso 2: contestar CESD-7 e ítem de riesgo "Ningún día". 3) Paso 3: contestar GAD-7. 4) Ver el resultado.
 - **Datos:** CESD-7 = [2,2,1,2,1,1,2] (ítem 6 inverso → 12); GAD-7 = [1,1,1,1,1,1,0] → 6.
 - **Resultado esperado:** Se guardan la evaluación y 15 respuestas; nivel "Se recomienda buscar apoyo" (CESD-7 ≥ 9); recomendaciones ordenadas por compatibilidad.
 - **Resultado obtenido:** Evaluación #1: CESD-7 = 12 (≥ 9), GAD-7 = 6, 15 respuestas guardadas; nivel "Se recomienda buscar apoyo" y recomendaciones ordenadas por compatibilidad.
@@ -477,7 +477,7 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 | sistema | CU-06 blog: estados, permisos y validación |
 | sistema | Notificaciones de reservar, confirmar y cancelar a la persona correcta |
 | sistema | Calendario: Google Calendar y .ics en UTC; .ics solo para participantes |
-| sistema | Mis citas: solo las propias, con foto, enfoques, modalidad y tarifa; validación de la foto |
+| sistema | Mis citas: solo las propias, con foto, modalidad y tarifa; validación de la foto |
 | sistema | Verificación automática: QR, servicio simulado (coincide, no coincide, tiempo agotado) |
 | sistema | CU-07 reportes: cita previa, sanción, pérdida de acceso, reactivación y anomalías |
 | sistema | Consentimiento revocable |
@@ -494,7 +494,7 @@ Resultado: 26 de 26 pruebas pasan (ver [CP-26](#cp-26)).
 |---|---|---|---|---|
 | D-01 | Al listar solicitudes de verificación, las que no tenían observaciones (NULL) aparecían antes que las que "coinciden", porque PostgreSQL ordena NULL primero en orden descendente. | Prueba automatizada "Verificación automática" | Se usó COALESCE(…, false) en el ORDER BY. | Corregido |
 | D-02 | Al cambiar el estado de un reporte, PostgreSQL rechazaba la consulta por tipos inconsistentes del parámetro $1 (enum frente a texto). | Prueba automatizada "CU-07 reportes" | Se agregaron conversiones explícitas ($1::estado_reporte_t y $1::text). | Corregido |
-| D-03 | Con la cuenta de especialista de prueba (tarifa $0, todos los enfoques, ambas modalidades) cualquier búsqueda devuelve resultados, por lo que la lista vacía no se puede demostrar con esa cuenta activa. | CP-06 | No es defecto del código: el plan ejecuta CP-06 antes de crear las cuentas de prueba (CP-17). | Documentado |
+| D-03 | Con la cuenta de especialista de prueba (tarifa $0, ambas modalidades) cualquier búsqueda devuelve resultados, por lo que la lista vacía no se puede demostrar con esa cuenta activa. | CP-06 | No es defecto del código: el plan ejecuta CP-06 antes de crear las cuentas de prueba (CP-17). | Documentado |
 
 ## 6. Requerimientos no verificados localmente
 

@@ -101,7 +101,7 @@ function Portada() {
   return (
     <section className="portada">
       <h1>Encuentra un especialista verificado que se ajuste a ti</h1>
-      <p>Contesta una evaluación breve de tres pasos y recibe especialistas ordenados por compatibilidad.</p>
+      <p>Contesta una evaluación breve de tres pasos y recibe especialistas verificados con horarios disponibles.</p>
       <div className="fila">
         <Link className="boton" to="/registro">Empezar como paciente</Link>
         <Link className="boton secundario" to="/registro/especialista">Soy especialista</Link>

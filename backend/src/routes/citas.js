@@ -72,7 +72,7 @@ router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// Paciente: sus citas con los datos del especialista (foto, enfoques, modalidad, tarifa).
+// Paciente: sus citas con los datos del especialista (foto, modalidad, tarifa).
 // Especialista: sus citas con el nombre del paciente y su última evaluación (RNF-10).
 router.get('/mias', requireRol('PACIENTE', 'ESPECIALISTA'), async (req, res, next) => {
   try {
@@ -81,8 +81,6 @@ router.get('/mias', requireRol('PACIENTE', 'ESPECIALISTA'), async (req, res, nex
       `SELECT c.id, c.estado, c.fecha_creacion, h.inicio, h.fin, s.zona_horaria,
               up.nombre AS paciente, ue.nombre AS especialista, c.paciente_id, c.especialista_id,
               s.foto_url, s.modalidad, s.tarifa, s.tarifa_social,
-              COALESCE((SELECT array_agg(e.nombre ORDER BY e.nombre) FROM especialista_enfoque se
-                        JOIN enfoque e ON e.id = se.enfoque_id WHERE se.especialista_id = s.usuario_id), '{}') AS enfoques,
               (SELECT ev.id FROM evaluacion_emocional ev WHERE ev.paciente_id = c.paciente_id
                ORDER BY ev.fecha DESC, ev.id DESC LIMIT 1) AS evaluacion_id
        FROM cita c JOIN horario h ON h.id = c.horario_id

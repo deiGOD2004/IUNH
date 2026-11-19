@@ -180,7 +180,7 @@ test('Calendario: liga de Google Calendar y .ics en UTC; solo los participantes 
   assert.ok(c.google_calendar.includes(utc));
 });
 
-test('Mis citas del paciente: solo las suyas, con foto, enfoques, modalidad, tarifa y si se puede cancelar', async () => {
+test('Mis citas del paciente: solo las suyas, con foto, modalidad, tarifa y si se puede cancelar', async () => {
   const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
   let r = await api.post('/api/especialistas/yo/foto').set(auth(tLaura)).attach('foto', Buffer.from('no soy imagen'), { filename: 'a.png', contentType: 'image/png' });
   assert.equal(r.status, 400, 'firma inválida');
@@ -209,7 +209,7 @@ test('Mis citas del paciente: solo las suyas, con foto, enfoques, modalidad, tar
   assert.ok(r.body.every((c) => c.paciente_id === pacId), 'solo sus citas');
   const c = r.body.find((x) => x.estado === 'CONFIRMADA');
   assert.equal(c.foto_url, foto);
-  assert.deepEqual(c.enfoques, ['Cognitivo-conductual', 'Terapia de aceptación y compromiso']);
+  assert.equal(c.enfoques, undefined, 'los enfoques ya no existen');
   assert.equal(c.modalidad, 'EN_LINEA');
   assert.equal(Number(c.tarifa), 450);
   assert.equal(c.zona_horaria, 'America/Mexico_City');
@@ -220,9 +220,8 @@ test('Mis citas del paciente: solo las suyas, con foto, enfoques, modalidad, tar
 });
 
 test('Verificación automática: QR oficial → [AUTO] Coincide y PENDIENTE; el administrador confirma; SEP caída → sin respuesta', async () => {
-  const { body: enfoques } = await api.get('/api/especialistas/enfoques');
   const nuevoEsp = async (correo, cedula, nombre = 'Esp Auto') => (await api.post('/api/auth/registro/especialista').send({
-    nombre, correo, contrasena: 'segura123', cedula_profesional: cedula, modalidad: 'EN_LINEA', tarifa: 300, enfoques: [enfoques[0].id],
+    nombre, correo, contrasena: 'segura123', cedula_profesional: cedula, modalidad: 'EN_LINEA', tarifa: 300,
   })).body.token;
 
   const t1 = await nuevoEsp('auto1@prueba.mx', '11223344');
@@ -348,11 +347,11 @@ test('Consentimiento: el paciente lo revoca (ya no guarda evaluaciones) y lo vue
 });
 
 test('Perfil y agenda del especialista; métricas del piloto para el administrador', async () => {
-  const { body: enfoques } = await api.get('/api/especialistas/enfoques');
-  let r = await api.put('/api/especialistas/yo/perfil').set(auth(tLaura)).send({ modalidad: 'AMBAS', tarifa: 0, tarifa_social: true, enfoques: [enfoques[1].id] });
+  let r = await api.put('/api/especialistas/yo/perfil').set(auth(tLaura)).send({ modalidad: 'AMBAS', tarifa: 0, tarifa_social: true });
   assert.equal(r.status, 200);
   assert.equal(r.body.modalidad, 'AMBAS');
-  r = await api.put('/api/especialistas/yo/perfil').set(auth(tLaura)).send({ modalidad: 'X', tarifa: 0, enfoques: [1] });
+  assert.equal(r.body.enfoques, undefined, 'el perfil ya no tiene enfoques');
+  r = await api.put('/api/especialistas/yo/perfil').set(auth(tLaura)).send({ modalidad: 'X', tarifa: 0 });
   assert.equal(r.status, 400);
 
   const lauraId = await idDe('laura@demo.iuhn.mx');

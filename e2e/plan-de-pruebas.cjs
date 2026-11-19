@@ -148,7 +148,6 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await p.waitForURL('**/paciente');
     await p.goto(`${WEB}/evaluacion`);
     await p.getByLabel('Modalidad de atención').selectOption('EN_LINEA');
-    await p.getByLabel('Cognitivo-conductual').check();
     await p.getByLabel(/Presupuesto máximo/).fill('500');
     await shot(p, '1_paso1_preferencias');
     await p.getByRole('button', { name: 'Siguiente' }).click();
@@ -170,7 +169,7 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     const tok = await tokenDe(pacienteCorreo, 'segura123');
     const ev = await apiJson(`/evaluaciones/${evaluacionId}`, { token: tok });
     esperar(ev.body.puntaje_cesd7 === 12 && ev.body.puntaje_gad7 === 6 && ev.body.respuestas.length === 15, 'puntajes o respuestas incorrectos');
-    obs.push(`Evaluación #${evaluacionId}: CESD-7 = 12 (≥ 9), GAD-7 = 6, 15 respuestas guardadas; nivel "Se recomienda buscar apoyo" y recomendaciones ordenadas por compatibilidad.`);
+    obs.push(`Evaluación #${evaluacionId}: CESD-7 = 12 (≥ 9), GAD-7 = 6, 15 respuestas guardadas; nivel "Se recomienda buscar apoyo" y recomendaciones ordenadas por modalidad y disponibilidad.`);
     await p.context().close();
   });
 
@@ -192,7 +191,7 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
   });
 
   // ---------- RF-06 / RF-07 Matching ----------
-  await caso('CP-06', 'Búsqueda de especialistas con filtros y porcentaje de compatibilidad', async ({ shot, obs }) => {
+  await caso('CP-06', 'Búsqueda de especialistas con filtros, ordenada por disponibilidad', async ({ shot, obs }) => {
     const p = await nuevaPagina();
     await entrar(p, pacienteCorreo, 'segura123');
     await p.waitForURL('**/paciente');
@@ -213,16 +212,18 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await p.context().close();
   });
 
-  await caso('CP-07', 'Prioridad a tarifa social o pro-bono a igual compatibilidad', async ({ shot, obs }) => {
+  await caso('CP-07', 'Prioridad a tarifa social o pro-bono a igual disponibilidad', async ({ shot, obs }) => {
     const tok = await tokenDe(pacienteCorreo, 'segura123');
     const r = await apiJson('/especialistas/buscar', { token: tok });
     const res = r.body.resultados;
     let ok = true;
     for (let i = 1; i < res.length; i += 1) {
       const a = res[i - 1]; const b = res[i];
-      if (Number(a.compatibilidad_pct) === Number(b.compatibilidad_pct) && !a.tarifa_social && b.tarifa_social) ok = false;
+      const igual = a.proximo_horario === b.proximo_horario && a.horarios_libres === b.horarios_libres;
+      if (igual && !a.tarifa_social && b.tarifa_social) ok = false;
+      if (a.proximo_horario && b.proximo_horario && new Date(a.proximo_horario) > new Date(b.proximo_horario)) ok = false;
     }
-    esperar(ok, 'un especialista sin tarifa social quedó antes que uno con tarifa social a igual compatibilidad');
+    esperar(ok, 'el orden no sigue el próximo horario libre o una tarifa social quedó después a igual disponibilidad');
     const p = await nuevaPagina();
     await entrar(p, 'jorge@demo.iuhn.mx');
     await p.waitForURL('**/especialista');
@@ -235,7 +236,7 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await p2.goto(`${WEB}/buscar`);
     await p2.locator('.especialista').first().waitFor();
     await shot(p2, '2_orden_resultados', { completa: true });
-    obs.push(`Orden devuelto: ${res.map((x) => `${x.nombre.split(' ')[0]} ${Number(x.compatibilidad_pct).toFixed(0)} %${x.tarifa_social ? ' (social)' : ''}`).join(', ')}.`);
+    obs.push(`Orden devuelto: ${res.map((x) => `${x.nombre.split(' ')[0]} (${x.horarios_libres} libres${x.tarifa_social ? ', social' : ''})`).join(', ')}.`);
     await p2.context().close();
   });
 
@@ -250,7 +251,6 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await p.getByLabel('Modalidad').selectOption('AMBAS');
     await p.getByLabel(/Tarifa por sesión/).fill('400');
     await p.getByLabel('Ofrezco tarifa social o pro-bono').check();
-    await p.getByLabel('Humanista').check();
     await shot(p, '1_registro_especialista', { completa: true });
     await p.getByRole('button', { name: 'Registrarme' }).click();
     await p.waitForURL('**/especialista');
@@ -266,7 +266,7 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
   await caso('CP-09', 'Consulta SEP sin respuesta: alerta clara y revisión manual (RNF-05)', async ({ shot, obs }) => {
     const reg = await apiJson('/auth/registro/especialista', {
       method: 'POST',
-      body: { nombre: 'Marco Ibarra Solís', correo: `sep.${sufijo}@prueba.mx`, contrasena: 'segura123', cedula_profesional: `8${sufijo}2`, modalidad: 'EN_LINEA', tarifa: 350, enfoques: [1] },
+      body: { nombre: 'Marco Ibarra Solís', correo: `sep.${sufijo}@prueba.mx`, contrasena: 'segura123', cedula_profesional: `8${sufijo}2`, modalidad: 'EN_LINEA', tarifa: 350 },
     });
     esperar(reg.status === 201, 'no se registró el especialista');
     const p = await nuevaPagina();

@@ -26,7 +26,6 @@ function Tarjeta({ c, onCambio }) {
           <span className={`estado ${c.estado}`}>{ESTADO_CITA[c.estado]}</span>
         </div>
         <p className="grande">{fecha(c.inicio, c.zona_horaria)}</p>
-        <p>{c.enfoques.map((e) => <span key={e} className="etiqueta gris">{e}</span>)}</p>
         <p className="nota">{MODALIDAD[c.modalidad]} · {dinero(c.tarifa)}{c.tarifa_social ? ' · tarifa social' : ''}</p>
         <div className="fila">
           {c.google_calendar && <a className="boton secundario" href={c.google_calendar} target="_blank" rel="noreferrer">Agregar a Google Calendar</a>}

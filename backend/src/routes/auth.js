@@ -84,12 +84,11 @@ router.post('/registro/especialista', async (req, res, next) => {
   try {
     validarCuenta(req.body);
     const {
-      cedula_profesional: cedula, modalidad, tarifa, tarifa_social: tarifaSocial, enfoques,
+      cedula_profesional: cedula, modalidad, tarifa, tarifa_social: tarifaSocial,
     } = req.body;
     if (!cedula || !/^\d{7,8}$/.test(String(cedula))) throw new HttpError(400, 'La cédula debe tener 7 u 8 dígitos');
     if (!['EN_LINEA', 'PRESENCIAL', 'AMBAS'].includes(modalidad)) throw new HttpError(400, 'Modalidad inválida');
     if (!(Number(tarifa) >= 0)) throw new HttpError(400, 'Tarifa inválida');
-    if (!Array.isArray(enfoques) || enfoques.length === 0) throw new HttpError(400, 'Selecciona al menos un enfoque');
 
     const usuario = await tx(async (c) => {
       const u = await crearUsuario(c, req.body, 'ESPECIALISTA');
@@ -98,9 +97,6 @@ router.post('/registro/especialista', async (req, res, next) => {
          VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City')`,
         [u.id, String(cedula), modalidad, tarifa, Boolean(tarifaSocial)],
       );
-      for (const enfoqueId of enfoques) {
-        await c.query('INSERT INTO especialista_enfoque (especialista_id, enfoque_id) VALUES ($1, $2)', [u.id, enfoqueId]);
-      }
       return u;
     });
     await enviarCorreo(usuario.correo, 'IUHN · Bienvenida',

@@ -4,9 +4,12 @@
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const { pool, tx } = require('../db');
+const { generarDisponibilidad } = require('../services/disponibilidad');
+
+// Sesiones de 50 min, turno matutino de lunes a viernes, las próximas dos semanas.
+const AGENDA_PRUEBA = { turno: 'MATUTINO', sabado: false };
 
 const CEDULA_PRUEBA = 'PRUEBA-SIN-CEDULA';
-const ENFOQUES = ['Cognitivo-conductual', 'Humanista', 'Psicodinámico', 'Sistémico', 'Terapia de aceptación y compromiso'];
 const VARS = ['ADMIN_NOMBRE', 'ADMIN_CORREO', 'ADMIN_CONTRASENA',
   'ESPECIALISTA_PRUEBA_NOMBRE', 'ESPECIALISTA_PRUEBA_CORREO', 'ESPECIALISTA_PRUEBA_CONTRASENA'];
 
@@ -47,8 +50,12 @@ function fallar(msg) { throw Object.assign(new Error(msg), { claro: true }); }
     }
 
     // Especialista de prueba.
+    // Si ya existe, solo se extiende su agenda (cada despliegue corre este script).
     const { rows: ex } = await c.query('SELECT id FROM usuario WHERE correo = $1', [esp.correo]);
-    if (ex.length) return [adminMsg, `Especialista de prueba existente: ${esp.correo}`];
+    if (ex.length) {
+      const n = await generarDisponibilidad(c, ex[0].id, AGENDA_PRUEBA, { dias: 14 });
+      return [adminMsg, `Especialista de prueba existente: ${esp.correo} (${n} horarios nuevos)`];
+    }
 
     const id = await nuevo(esp);
     await c.query(
@@ -56,27 +63,12 @@ function fallar(msg) { throw Object.assign(new Error(msg), { claro: true }); }
        VALUES ($1, $2, 'AMBAS', 0, true, 'America/Mexico_City')`,
       [id, CEDULA_PRUEBA],
     );
-    let { rows: enf } = await c.query('SELECT id FROM enfoque ORDER BY id');
-    if (!enf.length) {
-      for (const n of ENFOQUES) await c.query('INSERT INTO enfoque (nombre) VALUES ($1)', [n]);
-      ({ rows: enf } = await c.query('SELECT id FROM enfoque ORDER BY id'));
-    }
-    for (const e of enf) await c.query('INSERT INTO especialista_enfoque VALUES ($1, $2)', [id, e.id]);
     await c.query(
       `INSERT INTO solicitud_verificacion (especialista_id, administrador_id, metodo, estado, documento_url, fecha, observaciones)
        VALUES ($1, $2, 'MANUAL', 'VERIFICADO', NULL, now(), 'Cuenta de prueba sin cédula profesional')`,
       [id, adminId],
     );
-    // Horarios de 1 hora, de 9 a 13 h (hora de México), los próximos 5 días hábiles (igual que seed.js).
-    await c.query(
-      `INSERT INTO horario (especialista_id, inicio, fin, estado)
-       SELECT $1, d + make_interval(hours => h), d + make_interval(hours => h + 1), 'LIBRE'
-       FROM generate_series(1, 7) AS g(n)
-       CROSS JOIN LATERAL (SELECT ((current_date + n)::timestamp AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'UTC' AS d) x
-       CROSS JOIN generate_series(9, 12) AS h
-       WHERE extract(isodow FROM current_date + n) < 6`,
-      [id],
-    );
+    await generarDisponibilidad(c, id, AGENDA_PRUEBA, { dias: 14 });
     return [adminMsg, `Especialista de prueba creado: ${esp.correo}`];
   });
   resumen.forEach((l) => console.log(l));

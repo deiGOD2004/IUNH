@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import {
-  ESTADO_CITA, MODALIDAD, api, descargar, fecha,
+  ESTADO_CITA, MODALIDAD, descargar, fecha,
 } from '../api';
 import Avatar from '../componentes/Avatar.jsx';
 import Prueba from '../componentes/Prueba.jsx';
@@ -22,7 +22,6 @@ async function leerQR(archivo) {
 export default function PanelEspecialista() {
   const { llamar, token } = useAuth();
   const [perfil, setPerfil] = useState(null);
-  const [enfoques, setEnfoques] = useState([]);
   const [edicion, setEdicion] = useState(null);
   const [solicitudes, setSolicitudes] = useState([]);
   const [citas, setCitas] = useState([]);
@@ -37,7 +36,7 @@ export default function PanelEspecialista() {
     llamar('/verificacion/solicitudes/mias').then(setSolicitudes);
     llamar('/citas/mias').then(setCitas);
   };
-  useEffect(() => { cargar(); api('/especialistas/enfoques').then(setEnfoques); }, []);
+  useEffect(() => { cargar(); }, []);
   const intentar = (fn, exito = '') => async (e) => {
     e?.preventDefault(); setMsg(''); setOk('');
     try { await fn(); setOk(exito); cargar(); } catch (err) { setMsg(err.message); }
@@ -79,18 +78,14 @@ export default function PanelEspecialista() {
             <button className="boton secundario">Subir foto</button>
           </form>
           <p className="nota">JPG o PNG de máximo 2 MB.</p>
-          {!edicion ? <button className="enlace" onClick={() => setEdicion({ modalidad: perfil.modalidad, tarifa: perfil.tarifa, tarifa_social: perfil.tarifa_social, enfoques: perfil.enfoques })}>Editar perfil</button> : (
+          {!edicion ? <button className="enlace" onClick={() => setEdicion({ modalidad: perfil.modalidad, tarifa: perfil.tarifa, tarifa_social: perfil.tarifa_social })}>Editar perfil</button> : (
             <form onSubmit={intentar(async () => { await llamar('/especialistas/yo/perfil', { method: 'PUT', body: edicion }); setEdicion(null); }, 'Perfil actualizado.')}>
               <div className="fila">
                 <label>Modalidad<select value={edicion.modalidad} onChange={(e) => setEdicion({ ...edicion, modalidad: e.target.value })}>
                   {Object.entries(MODALIDAD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
                 <label>Tarifa (MXN)<input type="number" min="0" value={edicion.tarifa} onChange={(e) => setEdicion({ ...edicion, tarifa: e.target.value })} /></label>
               </div>
-              <label className="check"><input type="checkbox" checked={edicion.tarifa_social} onChange={(e) => setEdicion({ ...edicion, tarifa_social: e.target.checked })} />Ofrezco tarifa social o pro-bono (más visibilidad a igual compatibilidad)</label>
-              <div className="opciones">{enfoques.map((en) => (
-                <label key={en.id} className={edicion.enfoques.includes(en.id) ? 'sel' : ''}>
-                  <input type="checkbox" checked={edicion.enfoques.includes(en.id)} onChange={() => setEdicion({ ...edicion, enfoques: edicion.enfoques.includes(en.id) ? edicion.enfoques.filter((x) => x !== en.id) : [...edicion.enfoques, en.id] })} />{en.nombre}
-                </label>))}</div>
+              <label className="check"><input type="checkbox" checked={edicion.tarifa_social} onChange={(e) => setEdicion({ ...edicion, tarifa_social: e.target.checked })} />Ofrezco tarifa social o pro-bono (más visibilidad a igual disponibilidad)</label>
               <div className="fila"><button className="boton">Guardar</button><button type="button" className="boton secundario" onClick={() => setEdicion(null)}>Cancelar</button></div>
             </form>
           )}

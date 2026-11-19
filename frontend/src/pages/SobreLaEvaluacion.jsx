@@ -12,7 +12,7 @@ export default function SobreLaEvaluacion() {
       <table className="tabla">
         <thead><tr><th>Paso</th><th>Contenido</th><th>Calificación</th></tr></thead>
         <tbody>
-          <tr><td>1. Preferencias</td><td>Modalidad, enfoques de interés y presupuesto opcional</td><td>No se califica; alimenta la búsqueda de especialistas</td></tr>
+          <tr><td>1. Preferencias</td><td>Modalidad y presupuesto opcional</td><td>No se califica; primero se muestran quienes atienden en esa modalidad y después se ordenan por disponibilidad</td></tr>
           <tr><td>2. Estado de ánimo</td><td>CESD-7 (7 ítems) + ítem 9 del PHQ-9 (riesgo)</td><td>0 a 21 puntos; 9 o más indica síntomas depresivos clínicamente significativos</td></tr>
           <tr><td>3. Ansiedad</td><td>GAD-7 (7 ítems)</td><td>0 a 21 puntos; 10 o más indica ansiedad probable; 5 a 9, banda leve</td></tr>
         </tbody>

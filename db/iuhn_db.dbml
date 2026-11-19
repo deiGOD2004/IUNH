@@ -116,20 +116,6 @@ Table reporte {
   sancion varchar(20) [note: 'NINGUNA | SUSPENDIDA | BLOQUEADA (migración 005)']
 }
 
-Table enfoque {
-  id integer [pk, increment]
-  nombre varchar(80) [not null, unique]
-}
-
-Table especialista_enfoque {
-  especialista_id integer [not null, ref: > especialista.usuario_id]
-  enfoque_id integer [not null, ref: > enfoque.id]
-
-  indexes {
-    (especialista_id, enfoque_id) [pk]
-  }
-}
-
 Table evaluacion_emocional {
   id integer [pk, increment]
   paciente_id integer [not null, ref: > paciente.usuario_id]
@@ -169,7 +155,6 @@ Table recomendacion {
   id integer [pk, increment]
   evaluacion_id integer [not null, ref: > evaluacion_emocional.id]
   especialista_id integer [not null, ref: > especialista.usuario_id]
-  compatibilidad_pct decimal(5,2) [not null]
   posicion integer [not null]
   fecha timestamp [not null]
 }

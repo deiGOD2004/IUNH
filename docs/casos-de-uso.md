@@ -14,7 +14,7 @@ interfaz.
 |------------------------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | CU-01 Registrar paciente     | Paciente                    | POST /api/auth/registro/paciente, POST /api/auth/login                                                                                    | usuario, paciente, consentimiento_datos_salud                                             |
 | CU-02 Evaluar PEE            | Paciente                    | POST /api/evaluaciones                                                                                                                    | consentimiento_datos_salud, evaluacion_emocional, escala, respuesta, recomendacion        |
-| CU-03 Buscar especialistas   | Paciente                    | GET /api/especialistas/buscar                                                                                                             | evaluacion_emocional, especialista, especialista_enfoque, enfoque, solicitud_verificacion |
+| CU-03 Buscar especialistas   | Paciente                    | GET /api/especialistas/buscar                                                                                                             | evaluacion_emocional, especialista, horario, solicitud_verificacion                    |
 | CU-04 Verificar especialista | Especialista, Administrador | POST /api/verificacion/solicitudes, POST /api/verificacion/admin/solicitudes/:id/verificar, PATCH /api/verificacion/admin/solicitudes/:id | solicitud_verificacion, especialista                                                      |
 | CU-05 Reservar cita          | Paciente, Especialista      | POST /api/citas, PATCH /api/citas/:id/confirmar, PATCH /api/citas/:id/cancelar                                                            | horario, cita                                                                             |
 
@@ -85,7 +85,7 @@ riesgo) con las recomendaciones iniciales.
 **Flujo principal**
 
 1.  Paso 1, preferencias (todas opcionales): modalidad (en línea,
-    presencial o ambas), enfoques y presupuesto máximo.
+    presencial o ambas) y presupuesto máximo.
 
 2.  Paso 2, estado de ánimo: 7 ítems del CESD-7 (el ítem 6 se invierte)
     y el ítem 9 del PHQ-9 como pregunta de riesgo.
@@ -106,7 +106,7 @@ riesgo) con las recomendaciones iniciales.
 |--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Ítem de riesgo positivo                                                              | 201 con riesgo_detectado = true y nivel SE_RECOMIENDA_APOYO; no se pide el GAD-7 (se guardan 8 respuestas) y se muestra la alerta con la Línea de la Vida 800 911 2000 y el 911 |
 | Sin consentimiento vigente                                                           | 403, no se guarda nada                                                                                                                                                          |
-| Modalidad distinta de EN_LINEA, PRESENCIAL o AMBAS, o enfoque o presupuesto inválido | 400                                                                                                                                                                             |
+| Modalidad distinta de EN_LINEA, PRESENCIAL o AMBAS, o presupuesto inválido            | 400                                                                                                                                                                             |
 | Respuestas incompletas o fuera de 0 a 3                                              | 400                                                                                                                                                                             |
 
 El nivel orientativo no es un diagnóstico: solo usa los puntos de corte
@@ -132,16 +132,17 @@ frontend/src/pages/Resultado.jsx.
 
 ## CU-03 Buscar especialistas
 
-El paciente filtra el directorio por modalidad, enfoque y presupuesto
-máximo, y MotorRecomendacion.recomendar() ordena a los especialistas
-verificados por compatibilidad: 70 % enfoque + 30 % modalidad.
+El paciente filtra el directorio por modalidad y presupuesto máximo, y
+MotorRecomendacion.recomendar() ordena a los especialistas verificados
+por disponibilidad (próximo horario libre y horarios libres en 14 días).
+No hay porcentaje de compatibilidad ni enfoques.
 
 **Precondición:** el paciente tiene al menos una evaluación.
 
 **Flujo principal**
 
-1.  El paciente elige filtros, todos opcionales: modalidad, uno o varios
-    enfoques y presupuesto máximo.
+1.  El paciente elige filtros, todos opcionales: modalidad y presupuesto
+    máximo.
 
 2.  La API consulta los especialistas verificados (sqlVerificado) con
     cuenta activa.
@@ -149,10 +150,10 @@ verificados por compatibilidad: 70 % enfoque + 30 % modalidad.
 3.  Toma la última evaluación (PEE) del paciente.
 
 4.  Los filtros restringen la lista (el presupuesto deja pasar a quien
-    ofrece tarifa social); el motor calcula la compatibilidad de cada
-    candidato y descarta los de 0 %.
+    ofrece tarifa social); el motor ordena por próximo horario libre y,
+    a igual fecha, por más horarios libres.
 
-5.  Devuelve hasta 10 especialistas ordenados; a igual compatibilidad
+5.  Devuelve hasta 10 especialistas ordenados; a igual disponibilidad
     gana la tarifa social y luego la tarifa más baja.
 
 **Flujos alternos**
@@ -161,7 +162,7 @@ verificados por compatibilidad: 70 % enfoque + 30 % modalidad.
 |-------------------------------------------|-----------------------------------------------------------------------|
 | Ningún especialista cumple los filtros    | 200, lista vacía y "No se encontraron especialistas con esos filtros" |
 | El paciente no tiene evaluación           | 409 con liga a la evaluación                                          |
-| Modalidad, enfoque o presupuesto inválido | 400                                                                   |
+| Modalidad o presupuesto inválido          | 400                                                                   |
 
 Los especialistas sin verificar o con la cuenta suspendida nunca
 aparecen.
@@ -179,7 +180,7 @@ frontend/src/pages/BuscarEspecialistas.jsx.
 
 ![Captura: búsqueda con filtros](img/cu03_buscar.png)
 
-*Captura: directorio con filtros y compatibilidad.*
+*Captura: directorio con filtros (versión anterior, con porcentaje; hoy cada tarjeta muestra su próximo horario libre).*
 
 ![Captura: búsqueda sin resultados](img/cu03_sin_resultados.png)
 
@@ -192,7 +193,7 @@ la resuelve; solo los especialistas con una solicitud VERIFICADO
 aparecen en el directorio y pueden recibir citas.
 
 **Precondición:** el especialista se registró con cédula de 7 u 8
-dígitos y al menos un enfoque.
+dígitos.
 
 **Flujo principal**
 
@@ -331,6 +332,6 @@ las escalas).
 |-------|-------------------------------------------------------------------------------------------------------------------------------------|
 | CU-01 | Consentimiento obligatorio, mayoría de edad, correo duplicado (409), hash bcrypt, login                                             |
 | CU-02 | Puntajes CESD-7 y GAD-7, nivel orientativo, 15 respuestas, alerta de riesgo con GAD-7 omitido, 403 sin consentimiento               |
-| CU-03 | Exige evaluación, filtros por modalidad, enfoque y presupuesto, solo verificados, lista vacía con mensaje, orden por compatibilidad |
+| CU-03 | Exige evaluación, filtros por modalidad y presupuesto, orden por disponibilidad, solo verificados, lista vacía con mensaje |
 | CU-04 | Una solicitud a la vez, solo el administrador aprueba, lector QR solo acepta ligas oficiales, rechazo con motivo y correo           |
 | CU-05 | Dos reservas simultáneas (una gana), correo, confirmación, acceso a la evaluación, cancelar libera el horario                       |

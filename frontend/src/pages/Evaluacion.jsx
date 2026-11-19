@@ -1,7 +1,6 @@
 // CU-02 Evaluación de 3 pasos. El ítem de riesgo interrumpe y muestra la alerta.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api } from '../api';
 import { useAuth } from '../auth.jsx';
 import Alerta from './Alerta.jsx';
 
@@ -32,9 +31,8 @@ export default function Evaluacion() {
   const { llamar } = useAuth();
   const nav = useNavigate();
   const [inst, setInst] = useState(null);
-  const [enfoques, setEnfoques] = useState([]);
   const [paso, setPaso] = useState(1);
-  const [pref, setPref] = useState({ modalidad: '', enfoques: [], presupuesto_max: '' });
+  const [pref, setPref] = useState({ modalidad: '', presupuesto_max: '' });
   const [cesd7, setCesd] = useState(vacio(7));
   const [riesgo, setRiesgo] = useState([null]);
   const [gad7, setGad] = useState(vacio(7));
@@ -43,7 +41,6 @@ export default function Evaluacion() {
 
   useEffect(() => {
     llamar('/evaluaciones/instrumento').then(setInst);
-    api('/especialistas/enfoques').then(setEnfoques);
   }, []);
   if (!inst) return <p>Cargando…</p>;
   const [CESD7, PHQ9] = inst.pasos[1].escalas; const [GAD7] = inst.pasos[2].escalas;
@@ -56,7 +53,7 @@ export default function Evaluacion() {
       const r = await llamar('/evaluaciones', {
         method: 'POST',
         body: {
-          preferencias: { modalidad: pref.modalidad || null, enfoques: pref.enfoques, presupuesto_max: pref.presupuesto_max === '' ? null : Number(pref.presupuesto_max) },
+          preferencias: { modalidad: pref.modalidad || null, presupuesto_max: pref.presupuesto_max === '' ? null : Number(pref.presupuesto_max) },
           cesd7, riesgo: riesgo[0], ...(sinGad ? {} : { gad7 }),
         },
       });
@@ -78,12 +75,6 @@ export default function Evaluacion() {
               <option value="">Me da igual</option><option value="EN_LINEA">En línea</option><option value="PRESENCIAL">Presencial</option>
             </select>
           </label>
-          <fieldset><legend>Enfoques de interés (opcional)</legend>
-            {enfoques.map((e) => (
-              <label key={e.id} className="check"><input type="checkbox" checked={pref.enfoques.includes(e.id)}
-                onChange={() => setPref({ ...pref, enfoques: pref.enfoques.includes(e.id) ? pref.enfoques.filter((x) => x !== e.id) : [...pref.enfoques, e.id] })} />{e.nombre}</label>
-            ))}
-          </fieldset>
           <label>Presupuesto máximo por sesión (opcional, MXN)
             <input type="number" min="0" value={pref.presupuesto_max} onChange={(e) => setPref({ ...pref, presupuesto_max: e.target.value })} />
           </label>

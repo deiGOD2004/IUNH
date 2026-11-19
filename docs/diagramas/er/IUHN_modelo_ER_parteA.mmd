@@ -8,8 +8,6 @@ erDiagram
     escala ||--o{ respuesta : "clasifica"
     evaluacion_emocional ||--o{ recomendacion : "genera"
     especialista ||--o{ recomendacion : "es recomendado"
-    especialista ||--o{ especialista_enfoque : "trabaja"
-    enfoque ||--o{ especialista_enfoque : "agrupa"
     usuario {
         integer id PK
         varchar nombre
@@ -66,15 +64,6 @@ erDiagram
         integer id PK
         integer evaluacion_id FK
         integer especialista_id FK
-        decimal compatibilidad_pct
         integer posicion
         timestamp fecha
-    }
-    enfoque {
-        integer id PK
-        varchar nombre UK
-    }
-    especialista_enfoque {
-        integer especialista_id PK, FK
-        integer enfoque_id PK, FK
     }

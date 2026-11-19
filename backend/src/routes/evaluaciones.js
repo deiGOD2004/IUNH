@@ -9,7 +9,8 @@ const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
 const E = require('../services/escalas');
 const { recomendar } = require('../services/motorRecomendacion');
-const { leerPreferencias, consultarCandidatos } = require('../services/busqueda');
+const { leerPreferencias, consultarCandidatos, SQL_DISPONIBILIDAD } = require('../services/busqueda');
+const { resumir } = require('../services/panelEvaluaciones');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -85,9 +86,9 @@ router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
       const candidatos = await consultarCandidatos(c);
       for (const r of recomendar(preferencias, candidatos)) {
         await c.query(
-          `INSERT INTO recomendacion (evaluacion_id, especialista_id, compatibilidad_pct, posicion, fecha)
-           VALUES ($1, $2, $3, $4, now())`,
-          [ev.id, r.usuario_id, r.compatibilidad_pct, r.posicion],
+          `INSERT INTO recomendacion (evaluacion_id, especialista_id, posicion, fecha)
+           VALUES ($1, $2, $3, now())`,
+          [ev.id, r.usuario_id, r.posicion],
         );
       }
       return ev;
@@ -104,6 +105,18 @@ router.get('/mias', requireRol('PACIENTE'), async (req, res, next) => {
       [req.usuario.id],
     );
     res.json(rows);
+  } catch (err) { next(err); }
+});
+
+// Panel del inicio del paciente (KPI, evolución, distribución y recomendación).
+router.get('/mias/panel', requireRol('PACIENTE'), async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT id, fecha, puntaje_cesd7, puntaje_gad7, riesgo_detectado, nivel_orientativo
+       FROM evaluacion_emocional WHERE paciente_id = $1 ORDER BY fecha, id`,
+      [req.usuario.id],
+    );
+    res.json(resumir(rows));
   } catch (err) { next(err); }
 });
 
@@ -139,17 +152,14 @@ router.get('/:id/recomendaciones', requireRol('PACIENTE'), async (req, res, next
   try {
     const ev = await cargarEvaluacionAutorizada(req.params.id, req.usuario);
     const { rows } = await query(
-      `SELECT r.posicion, r.compatibilidad_pct, r.fecha, u.id AS especialista_id, u.nombre,
+      `SELECT r.posicion, r.fecha, u.id AS especialista_id, u.nombre,
               s.modalidad, s.tarifa, s.tarifa_social, s.zona_horaria, s.foto_url,
-              s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba,
-              COALESCE(array_agg(en.nombre ORDER BY en.nombre) FILTER (WHERE en.id IS NOT NULL), '{}') AS enfoques
+              s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba, ${SQL_DISPONIBILIDAD}
        FROM recomendacion r
        JOIN especialista s ON s.usuario_id = r.especialista_id
        JOIN usuario u ON u.id = s.usuario_id
-       LEFT JOIN especialista_enfoque se ON se.especialista_id = s.usuario_id
-       LEFT JOIN enfoque en ON en.id = se.enfoque_id
        WHERE r.evaluacion_id = $1
-       GROUP BY r.id, u.id, s.usuario_id ORDER BY r.posicion`,
+       ORDER BY r.posicion`,
       [ev.id],
     );
     res.json(rows);

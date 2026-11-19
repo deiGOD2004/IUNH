@@ -1,7 +1,7 @@
 <h1 align="center">IUHN</h1>
 
 <p align="center">
-  <strong>Encuentra un especialista en salud mental verificado y compatible contigo, en minutos.</strong>
+  <strong>Encuentra un especialista en salud mental verificado y con horario disponible, en minutos.</strong>
 </p>
 
 <p align="center">
@@ -9,14 +9,14 @@
   <img alt="Node" src="https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
-  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-26%20pasan-1F6E5E">
+  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-42%20pasan-1F6E5E">
 </p>
 
 <p align="center">
-  <img src="docs/img/cu02_recomendaciones.png" width="760" alt="Resultado orientativo y especialistas recomendados con su porcentaje de compatibilidad">
+  <img src="docs/img/cu02_recomendaciones.png" width="760" alt="Resultado orientativo y especialistas recomendados con su próximo horario libre">
 </p>
 
-IUHN es una plataforma web que orienta a cada persona hacia psicólogos con cédula verificada. El paciente contesta una evaluación breve basada en escalas validadas en población mexicana. Con eso, la plataforma le muestra especialistas ordenados por afinidad clínica, con un porcentaje de compatibilidad explicable, y le permite reservar una cita sin que nadie más pueda ocupar ese horario al mismo tiempo.
+IUHN es una plataforma web que orienta a cada persona hacia psicólogos con cédula verificada. El paciente contesta una evaluación breve basada en escalas validadas en población mexicana. Con eso, la plataforma le muestra especialistas verificados ordenados por modalidad y disponibilidad, le enseña cómo evolucionan sus puntajes y le permite reservar una cita sin que nadie más pueda ocupar ese horario al mismo tiempo.
 
 > IUHN orienta y conecta; no diagnostica ni sustituye la atención clínica. Si estás en crisis, llama a la **Línea de la Vida 800 911 2000** o al **911**.
 
@@ -52,7 +52,7 @@ IUHN es una plataforma web que orienta a cada persona hacia psicólogos con céd
 Buscar ayuda psicológica en México es difícil incluso cuando la persona ya decidió hacerlo:
 
 - **Hay pocos profesionales y están concentrados.** El sector público tiene 6.6 psicólogos y 1.1 psiquiatras por cada 100,000 habitantes, y el 34 % de los psiquiatras está en la Ciudad de México (Vázquez, 2024). Los países de ingresos altos superan los 10 psiquiatras por cada 100,000 (OMS, 2021).
-- **La información está dispersa.** No hay un lugar donde ver qué especialistas existen, qué enfoque trabaja cada uno, si atienden en línea o cuánto cobran.
+- **La información está dispersa.** No hay un lugar donde ver qué especialistas existen, cuándo tienen horario, si atienden en línea o cuánto cobran.
 - **No se puede comprobar quién es quién.** El paciente no tiene forma sencilla de saber si un perfil tiene cédula profesional real.
 - **La decisión recae en quien está peor posicionado para tomarla:** alguien que atraviesa un momento de vulnerabilidad emocional.
 
@@ -67,7 +67,7 @@ Un flujo corto que convierte la pregunta *"¿a quién acudo?"* en una lista conf
 | **1. Orientar** | Evaluación de 3 pasos con CESD-7 (depresión) y GAD-7 (ansiedad), escalas validadas en adultos mexicanos | El paciente entiende su situación con un nivel orientativo, sin etiquetas clínicas |
 | **2. Proteger** | Ítem de riesgo (pregunta 9 del PHQ-9) que interrumpe la evaluación y muestra líneas de crisis | Ninguna respuesta de riesgo se queda sin atención inmediata |
 | **3. Verificar** | Solo se publican especialistas con cédula validada por código QR, consulta o revisión de un administrador | El 100 % de los perfiles visibles tiene identidad comprobada |
-| **4. Recomendar** | Motor de compatibilidad por enfoque y modalidad, con presupuesto como filtro opcional | El paciente ve primero a quien mejor se ajusta y por qué |
+| **4. Recomendar** | Orden por modalidad y disponibilidad real de horarios, con presupuesto como filtro opcional | El paciente ve primero a quien puede atenderle pronto y por qué |
 | **5. Conectar** | Reserva de cita con bloqueo atómico del horario y aviso por correo | Del "me interesa" a una cita concreta en un solo lugar |
 
 ## Cómo funciona
@@ -79,7 +79,7 @@ flowchart LR
     C -->|ítem de riesgo positivo| D[[Alerta de urgencia<br/>Línea de la Vida y 911]]
     C -->|sin riesgo| E[Nivel orientativo]
     D --> F
-    E --> F[Especialistas recomendados<br/>con % de compatibilidad]
+    E --> F[Especialistas recomendados<br/>con su próximo horario libre]
     F --> G[Elige horario]
     G --> H[(Reserva atómica)]
     H --> I[Correo al especialista]
@@ -101,7 +101,7 @@ Las respuestas de la evaluación son datos de salud, así que la cuenta no se cr
 
 ### 2. Evaluación emocional en tres pasos
 
-1. **Preferencias:** modalidad (en línea o presencial), enfoques de interés y presupuesto opcional.
+1. **Preferencias:** modalidad (en línea o presencial) y presupuesto opcional.
 2. **Estado de ánimo:** los 7 ítems del CESD-7 y el ítem de riesgo.
 3. **Ansiedad:** los 7 ítems del GAD-7.
 
@@ -121,16 +121,21 @@ El especialista se registra con su cédula y envía una solicitud de verificaci�
 
 ### 4. Recomendaciones explicables
 
-```
-compatibilidad = 70 % × afinidad de enfoque + 30 % × afinidad de modalidad
-```
+No hay porcentaje de compatibilidad ni enfoques (migraciones 007 y 008). El orden usa datos que el paciente ve en cada tarjeta:
 
-- **Afinidad de enfoque:** qué proporción de los enfoques que le interesan al paciente practica el especialista.
-- **Afinidad de modalidad:** si coincide con la preferencia del paciente o si el especialista atiende en ambas.
-- **Presupuesto:** filtro opcional. Quien ofrece tarifa social pasa el filtro siempre.
-- **Desempate:** a igual compatibilidad va primero quien ofrece tarifa social o pro-bono, y luego la tarifa más baja.
+1. **Modalidad:** primero quienes atienden en la modalidad elegida (quien atiende en ambas siempre coincide). En la evaluación los demás aparecen después; en la búsqueda la modalidad es un filtro.
+2. **Disponibilidad:** quien tiene un horario libre más pronto; a igual fecha, quien tiene más horarios libres en 14 días. Quien no tiene horarios va al final.
+3. **Presupuesto:** filtro opcional. Quien ofrece tarifa social pasa el filtro siempre.
+4. **Desempate:** tarifa social o pro-bono primero, luego la tarifa más baja.
 
-La fórmula es deliberadamente simple y transparente: el paciente ve el porcentaje y el equipo puede explicar cada posición de la lista.
+### Inicio del paciente: panel de evaluaciones
+
+- **KPI:** total de evaluaciones, último resultado, cambio contra la anterior por escala (flecha, color y número) y días desde la última (hora de Ciudad de México).
+- **Evolución:** línea de CESD-7 y GAD-7 (0–21) con sus puntos de corte, tooltip con mouse y teclado y "Ver como tabla".
+- **Distribución por nivel:** el GAD-7 con sus bandas publicadas (mínima 0–4, leve 5–9, moderada 10–14, severa 15–21; Spitzer et al., 2006). El CESD-7 solo tiene un corte validado (≥ 9): se muestra "bajo / sobre el corte", sin inventar bandas.
+- **Recomendación breve** según la última evaluación y la tendencia (cambio de 3 puntos o más; umbral de la interfaz, no clínico), botón de nueva evaluación y estado vacío.
+
+Código: `backend/src/services/panelEvaluaciones.js` (`GET /api/evaluaciones/mias/panel`) y `frontend/src/componentes/PanelEvaluaciones.jsx`.
 
 ### 5. Reserva de cita
 
@@ -149,7 +154,7 @@ El paciente ve los horarios libres en la zona horaria del especialista y reserva
 - Controla sus datos: solo él y el especialista que elija pueden ver sus respuestas.
 
 **Para el especialista**
-- Llega a pacientes compatibles con su enfoque, sin intermediarios.
+- Llega a pacientes que buscan atención en su modalidad y horario, sin intermediarios.
 - La verificación le da una credencial visible frente a perfiles no comprobados.
 - Si ofrece tarifa social, gana visibilidad.
 - Gestiona su agenda y confirma citas en un solo panel.
@@ -167,13 +172,13 @@ El paciente ve los horarios libres en la zona horaria del especialista y reserva
 |---|---|---|
 | 1 | Evaluación de máximo tres pasos con ítem de riesgo y alerta de urgencia, basada en CESD-7 y GAD-7 sin modificar | CU-01, CU-02 |
 | 2 | Verificación de especialistas por consulta de la cédula o código QR, con respaldo de revisión manual | CU-04 |
-| 3 | Motor de recomendación por afinidad clínica con porcentaje de compatibilidad; presupuesto como filtro opcional y prioridad a tarifa social | CU-03 |
+| 3 | Motor de recomendación por modalidad y disponibilidad; presupuesto como filtro opcional y prioridad a tarifa social | CU-03 |
 | 4 | Reserva de citas con bloqueo atómico de horarios y aviso por correo | CU-05 |
 | 5 | Desplegar y documentar el MVP verificando rendimiento y seguridad | En curso ([hoja de ruta](#hoja-de-ruta)) |
 
 | Indicador | Meta | Cómo se mide |
 |---|---|---|
-| Tiempo para encontrar un especialista compatible | 50 % menos que sin la plataforma | Piloto con 10 usuarios: búsqueda libre frente a IUHN, cronometrada |
+| Tiempo para encontrar un especialista adecuado | 50 % menos que sin la plataforma | Piloto con 10 usuarios: búsqueda libre frente a IUHN, cronometrada |
 | Especialistas visibles con identidad verificada | 100 % | Regla del sistema: ningún perfil se publica sin verificación |
 | Pacientes que reservan tras la evaluación | Al menos 60 % | Citas frente a evaluaciones completadas en el piloto |
 
@@ -183,7 +188,7 @@ Las metas son hipótesis de trabajo que el piloto confirmará o ajustará.
 
 | Paso | Contenido | Calificación |
 |---|---|---|
-| 1. Preferencias | Modalidad, enfoques de interés y presupuesto opcional | No se califica; alimenta la recomendación |
+| 1. Preferencias | Modalidad y presupuesto opcional | No se califica; alimenta la recomendación |
 | 2. Estado de ánimo | CESD-7 (7 ítems) + ítem 9 del PHQ-9 | 0 a 21; **9 o más** indica síntomas depresivos clínicamente significativos (Salinas-Rodríguez et al., 2013) |
 | 3. Ansiedad | GAD-7 (7 ítems) | 0 a 21; **10 o más** indica ansiedad probable; 5 a 9, banda leve (Spitzer et al., 2006) |
 
@@ -210,8 +215,8 @@ Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagra
 |---|---|---|---|---|
 | CU-01 Registrar paciente | Registrar paciente (+ Iniciar sesión) | Paciente | 3 | usuario, paciente, consentimiento_datos_salud |
 | CU-02 Evaluar PEE | Evaluar PEE | Paciente | 4 | consentimiento_datos_salud, evaluacion_emocional, respuesta, escala, recomendacion |
-| CU-03 Buscar especialistas | Buscar especialistas | Paciente | 6 | especialista, especialista_enfoque, enfoque, solicitud_verificacion, evaluacion_emocional |
-| CU-04 Verificar especialista | Verificar especialista (+ Registrar especialista) | Administrador, Especialista | 5 | especialista, especialista_enfoque, solicitud_verificacion |
+| CU-03 Buscar especialistas | Buscar especialistas | Paciente | 6 | especialista, horario, solicitud_verificacion, evaluacion_emocional |
+| CU-04 Verificar especialista | Verificar especialista (+ Registrar especialista) | Administrador, Especialista | 5 | especialista, solicitud_verificacion |
 | CU-05 Reservar cita | Reservar cita | Paciente, Especialista | 7 | horario, cita, notificacion |
 | CU-06 Publicar artículo | Publicar artículo | Especialista, Administrador, Visitante | 7 | articulo, notificacion |
 | CU-07 Gestionar reportes | — (RF-12) | Paciente, Especialista, Administrador | 8 | reporte, usuario, notificacion |
@@ -252,11 +257,11 @@ Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagra
 
 - **Precondición:** el paciente tiene al menos una evaluación.
 - **Flujo principal:**
-  1. El paciente abre el directorio y elige filtros: modalidad, enfoques y presupuesto máximo.
+  1. El paciente abre el directorio y elige filtros: modalidad y presupuesto máximo.
   2. La API consulta los especialistas verificados con cuenta activa.
   3. Consulta la última evaluación (PEE) del paciente.
-  4. `MotorRecomendacion.recomendar(evaluacion, filtros)` calcula la afinidad de cada candidato: 70 % enfoque + 30 % modalidad.
-  5. Devuelve la lista ordenada por compatibilidad; a igual compatibilidad, primero la tarifa social y luego la tarifa más baja.
+  4. `MotorRecomendacion.recomendar(evaluacion, filtros)` ordena por disponibilidad: próximo horario libre y horarios libres en 14 días.
+  5. Devuelve la lista ordenada; a igual disponibilidad, primero la tarifa social y luego la tarifa más baja. Sin porcentaje.
 - **Flujos alternos:** sin resultados → lista vacía y mensaje "No se encontraron especialistas con esos filtros"; sin evaluación → 409 con liga a la evaluación; filtro inválido → 400.
 - **Código:** `backend/src/routes/especialistas.js` (`GET /buscar`), `backend/src/services/motorRecomendacion.js`, `backend/src/services/busqueda.js`, `frontend/src/pages/BuscarEspecialistas.jsx`.
 
@@ -267,7 +272,7 @@ Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagra
 <details>
 <summary><strong>CU-04 Verificar especialista</strong></summary>
 
-- **Precondición:** el especialista se registró con cédula de 7 u 8 dígitos y al menos un enfoque, y envió una solicitud (código QR, documento o consulta SEP).
+- **Precondición:** el especialista se registró con cédula de 7 u 8 dígitos y envió una solicitud (código QR, documento o consulta SEP).
 - **Flujo principal:**
   1. El administrador consulta las solicitudes pendientes.
   2. Selecciona una y pulsa "Verificar cédula": la API ejecuta `verificar(servicio)` con el servicio que corresponde al método (`LectorQRCedula` o `ConsultaSEP`).
@@ -292,7 +297,7 @@ Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagra
   3. Tras el COMMIT, pide al servicio de correo el aviso al especialista.
   4. La interfaz muestra la confirmación. El especialista confirma la cita y el paciente recibe un correo.
 - **Flujos alternos:** horario ocupado → 409 y la interfaz pide otro horario; cancelación → la cita pasa a CANCELADA y el horario vuelve a LIBRE; falla del correo → la reserva se conserva.
-- **Versión 3:** vista semanal tipo calendario, notificaciones en la app (reservar, confirmar, cancelar con motivo), liga "Agregar a Google Calendar", descarga `.ics` (solo participantes) y "Mis citas" con foto, enfoques, modalidad y tarifa.
+- **Versión 3:** vista semanal tipo calendario, notificaciones en la app (reservar, confirmar, cancelar con motivo), liga "Agregar a Google Calendar", descarga `.ics` (solo participantes) y "Mis citas" con foto, modalidad y tarifa.
 - **Código:** `backend/src/routes/citas.js`, `backend/src/services/calendario.js`, `backend/src/services/notificaciones.js`, `frontend/src/pages/Reservar.jsx`, `frontend/src/pages/MisCitas.jsx`, `frontend/src/pages/PanelEspecialista.jsx`.
 
 <img src="docs/img/cu05_agenda_semanal.png" width="560" alt="Agenda semanal del especialista">
@@ -388,7 +393,8 @@ flowchart LR
 | `POST /api/verificacion/admin/solicitudes/:id/verificar` | Administrador | CU-04 |
 | `PATCH /api/verificacion/admin/solicitudes/:id` | Administrador | CU-04 |
 | `GET /api/especialistas` | Público (solo verificados) | CU-03 |
-| `GET /api/especialistas/buscar?modalidad=&enfoque=&presupuesto_max=` | Paciente | CU-03 |
+| `GET /api/especialistas/buscar?modalidad=&presupuesto_max=` | Paciente (cada resultado trae `proximo_horario` y `horarios_libres`) | CU-03 |
+| `GET /api/evaluaciones/mias/panel` | Paciente (KPI, serie, distribución y recomendación del inicio) | CU-02 |
 | `GET /api/evaluaciones/:id/recomendaciones` | Paciente dueño | CU-02 |
 | `GET /api/especialistas/:id/horarios` | Con sesión | CU-05 |
 | `POST /api/especialistas/yo/horarios` | Especialista | CU-05 |
@@ -434,7 +440,7 @@ Errores en JSON `{ "error": "..." }` con códigos 400, 401, 403, 404 y 409. Las 
 | Un especialista no puede tener horarios encimados | Transacción que bloquea al especialista y busca traslapes antes de insertar |
 | Solo se guardan datos de salud con consentimiento | La API exige un `consentimiento_datos_salud` con `vigente = true` |
 | Respuestas válidas | La API valida 0–3 por ítem y el número de ítems por escala |
-| Correo, cédula, código de escala y enfoque únicos | Restricciones `UNIQUE` de la base |
+| Correo, cédula y código de escala únicos | Restricciones `UNIQUE` de la base |
 
 <details>
 <summary><strong>Las 16 tablas</strong></summary>
@@ -446,13 +452,11 @@ Errores en JSON `{ "error": "..." }` con códigos 400, 401, 403, 404 y 409. Las 
 | especialista | Perfil profesional | cedula_profesional (única), modalidad, tarifa, tarifa_social, zona_horaria |
 | administrador | Cuenta de revisión | — |
 | consentimiento_datos_salud | Consentimiento expreso | paciente_id, fecha_otorgado, version, vigente |
-| enfoque | Catálogo de enfoques terapéuticos | nombre (único) |
-| especialista_enfoque | Enfoques por especialista (N:M) | especialista_id, enfoque_id |
 | evaluacion_emocional | Resultado de una evaluación | puntaje_cesd7, puntaje_gad7, riesgo_detectado, nivel_orientativo |
 | escala | Catálogo de instrumentos | codigo (CESD7, GAD7, PHQ9_I9), nombre |
 | respuesta | Respuesta a un ítem | escala_id, numero_item, valor |
 | solicitud_verificacion | Historial de verificación | metodo, estado, documento_url, administrador_id, observaciones |
-| recomendacion | Especialistas sugeridos por evaluación (N:M) | compatibilidad_pct, posicion |
+| recomendacion | Especialistas sugeridos por evaluación (N:M) | posicion, fecha |
 | horario | Bloque de disponibilidad | inicio, fin, estado |
 | cita | Reserva de un horario | paciente_id, horario_id, estado |
 | articulo | Blog (siguiente versión) | autor_id, titulo, contenido, fecha_publicacion, estado |
@@ -536,21 +540,24 @@ cd backend && npm test
 | CU-02 Consentimiento | Sin consentimiento vigente responde 403 y no guarda nada |
 | CU-04 Verificación | Una solicitud a la vez, solo el administrador aprueba, visible después |
 | CU-04 verificar(servicio) | El lector QR solo confirma ligas oficiales de la SEP con la cédula, rechazo con motivo y correo al especialista |
-| CU-03 Búsqueda | Exige evaluación, filtra por modalidad y enfoque, solo verificados, lista vacía con mensaje |
-| CU-02/03 Recomendación | Solo verificados, filtro de presupuesto, orden por compatibilidad, sin duplicados |
+| CU-03 Búsqueda | Exige evaluación, filtra por modalidad y presupuesto, solo verificados, sin porcentaje ni enfoques (el catálogo da 404), orden por próximo horario libre, lista vacía con mensaje |
+| CU-02/03 Recomendación | Solo verificados, filtro de presupuesto, primero la modalidad elegida, próximo horario en cada tarjeta, sin duplicados |
 | CU-05 Reserva | Dos reservas simultáneas (una gana), especialista de la cita = el del horario, correo, confirmación, RNF-10, cancelar libera el horario |
 | Agenda | Rechaza horarios encimados (409) y con fin antes del inicio (400) |
 | Motor (4 unitarias) | Desempate por tarifa social, fórmula 70/30, puntos de corte, ítem inverso |
 | CU-06 Blog | No verificado 403, validación 400, BORRADOR → EN_REVISION → PUBLICADO, ajeno 403, regresar sin motivo 400, publicado no se edita (409), correo al autor |
 | Notificaciones | Reservar → confirmar → cancelar avisan a la persona correcta, en la app y por correo; solo el dueño marca como leída |
 | Calendario | Liga de Google Calendar y `.ics` con fechas UTC; solo los participantes descargan el `.ics` |
-| Mis citas y foto | Solo sus citas con foto, enfoques, modalidad y tarifa; foto JPG/PNG ≤ 2 MB con firma válida |
+| Mis citas y foto | Solo sus citas con foto, modalidad y tarifa; foto JPG/PNG ≤ 2 MB con firma válida |
 | Verificación automática | QR oficial → `[AUTO] Coincide` y PENDIENTE; servicio de consulta simulado: coincide, no coincide y tiempo agotado → `[AUTO] Sin respuesta` |
 | CU-07 Reportes | Solo con cita previa, uno abierto a la vez, sanción que bloquea sesión y login, reactivación, anomalías |
 | Consentimiento | Revocar impide guardar evaluaciones; otorgar de nuevo lo reactiva |
 | Perfil y métricas | Edición de perfil, retiro de horarios, perfil público solo verificados, métricas solo para el administrador |
 | Cuentas de prueba (2) | Un solo administrador, idempotencia, sin contraseñas en consola, artículo de prueba único y publicado |
-| Migraciones | `db:migrar` convierte la BD v1 con datos sin perder filas y no repite migraciones |
+| Migraciones | `db:migrar` convierte la BD v1 (con el seed anterior, `test/fixtures/seed-v1.js`) sin perder filas, 007 quita `compatibilidad_pct` y 008 quita `enfoque` y `especialista_enfoque`, y no repite migraciones |
+| Motor | Sin porcentaje; orden por modalidad (AMBAS coincide), próximo horario y horarios libres; presupuesto; desempates; máximo 10 |
+| Panel de evaluaciones | Bandas del GAD-7 y corte del CESD-7, estado vacío, KPI en hora de Ciudad de México, tendencia, recomendación por caso; endpoint solo para el paciente |
+| Seed | Idempotente; sesiones de 50 min sin domingos ni hora de comida; turnos distintos; citas pasadas y futuras coherentes; evaluaciones con respuestas que suman su puntaje |
 
 **Plan de pruebas y evidencias.** El [plan de pruebas](docs/pruebas/plan-de-pruebas.md) traza cada requerimiento (RF-01 a RF-12 y RNF-01 a RNF-10) a sus casos de prueba. `e2e/plan-de-pruebas.cjs` ejecuta los 26 casos de aceptación en Chromium con Playwright y guarda una captura por paso en [`docs/pruebas/evidencias/`](docs/pruebas/evidencias/). `npm run estres` lanza 100 solicitudes simultáneas por endpoint crítico y exige p95 < 2 s (RNF-01 y RNF-09).
 
@@ -600,7 +607,7 @@ Scrum con **8 sprints de 1 semana**. Cada sprint termina con una rebanada vertic
 | 3 | Cuenta del paciente | Registro, sesión, roles y consentimiento (CU-01) |
 | 4 | Perfil emocional y alerta | Evaluación de 3 pasos con alerta de urgencia (CU-02) |
 | 5 | Especialistas y administración | Especialista verificado visible en el directorio (CU-04) |
-| 6 | Búsqueda y recomendación | Directorio con filtros y motor de compatibilidad (CU-03) |
+| 6 | Búsqueda y recomendación | Directorio con filtros y orden por disponibilidad (CU-03) |
 | 7 | Citas, panel y blog | Flujo completo hasta la cita (CU-05) |
 | 8 | Calidad y cierre | Pruebas de aceptación, estrés y seguridad; MVP desplegado |
 
@@ -671,6 +678,9 @@ Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios)
 | Paciente | paciente@demo.iuhn.mx |
 | Especialista verificada | laura@demo.iuhn.mx |
 | Especialista pendiente | paola@demo.iuhn.mx |
+| Segunda paciente | sofia@demo.iuhn.mx |
+
+`db:seed` se puede correr varias veces sin duplicar. Crea 3 semanas de agenda en hora de Ciudad de México (sesiones de 50 min con 10 de descanso, comida libre de 14 a 16 h, sin domingos; Laura mixto y sábados, Andrés matutino y sábados, Mariana vespertino, Jorge mixto con los miércoles libres), citas pasadas y futuras con estados variados y evaluaciones de ejemplo para que el panel del inicio se vea lleno. En Render, `db:cuentas-prueba` extiende en cada despliegue la agenda del especialista de prueba.
 
 ## Estructura del repositorio
 

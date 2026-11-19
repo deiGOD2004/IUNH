@@ -64,7 +64,6 @@ export default function Reservar() {
           <div>
             <h2>{perfil.nombre} <Prueba si={perfil.cuenta_prueba} /></h2>
             <p>{MODALIDAD[perfil.modalidad]} · {dinero(perfil.tarifa)} {perfil.tarifa_social && <span className="etiqueta">Tarifa social</span>}</p>
-            <p>{perfil.enfoques.map((e) => <span key={e} className="etiqueta gris">{e}</span>)}</p>
           </div>
         </div>
       )}
