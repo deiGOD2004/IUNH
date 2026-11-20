@@ -131,7 +131,7 @@ function GraficaEvolucion({ p }) {
         </ul>
       </figcaption>
       <div className="lienzo" ref={ref}>
-        <svg viewBox={`0 0 ${G.ancho} ${G.alto}`} role="img" aria-label={`Puntajes de CESD-7 y GAD-7 en ${serie.length} evaluaciones. La tabla debajo tiene los valores.`}
+        <svg viewBox={`0 0 ${G.ancho} ${G.alto}`} role="group" aria-label={`Puntajes de CESD-7 y GAD-7 en ${serie.length} evaluaciones. La tabla debajo tiene los valores.`}
           onMouseLeave={() => setActivo(null)}>
           {[0, 7, 14, 21].map((v) => (
             <g key={v} className="eje">
@@ -155,7 +155,7 @@ function GraficaEvolucion({ p }) {
           ))}
           {serie.map((s, i) => (
             <rect key={s.id} className="zona" x={x(i) - anchoZona / 2} y={G.arr} width={anchoZona} height={altoUtil}
-              tabIndex={0} aria-label={`${fechaLarga(s.fecha)}: CESD-7 ${s.cesd7 ?? 'sin dato'}, GAD-7 ${s.gad7 ?? 'sin dato'}`}
+              tabIndex={0} role="img" aria-label={`${fechaLarga(s.fecha)}: CESD-7 ${s.cesd7 ?? 'sin dato'}, GAD-7 ${s.gad7 ?? 'sin dato'}`}
               onMouseEnter={() => setActivo(i)} onFocus={() => setActivo(i)} onBlur={() => setActivo(null)} />
           ))}
         </svg>
@@ -263,7 +263,7 @@ export default function PanelEvaluaciones({ panel }) {
     <div className="panel-evaluaciones">
       <Kpis p={panel} />
       <Recomendacion r={panel.recomendacion} />
-      <div className="graficas">
+      <div className="graficas no-leer">
         <GraficaEvolucion p={panel} />
         <Distribucion p={panel} />
       </div>

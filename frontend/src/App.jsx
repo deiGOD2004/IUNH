@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate,
 } from 'react-router-dom';
@@ -21,6 +21,7 @@ import Notificaciones from './pages/Notificaciones.jsx';
 import AdminReportes from './pages/AdminReportes.jsx';
 import SobreLaEvaluacion from './pages/SobreLaEvaluacion.jsx';
 import EvaluacionPaciente from './pages/EvaluacionPaciente.jsx';
+import PanelAccesibilidad from './componentes/PanelAccesibilidad.jsx';
 
 const INICIO = { PACIENTE: '/paciente', ESPECIALISTA: '/especialista', ADMINISTRADOR: '/admin' };
 
@@ -49,11 +50,19 @@ export default function App() {
   const { usuario, salir } = useAuth();
   const nav = useNavigate();
   const rol = usuario?.rol;
+  const { pathname } = useLocation();
+  // Al cambiar de página, el foco va al contenido para que el lector de pantalla lo anuncie.
+  const primera = useRef(true);
+  useEffect(() => {
+    if (primera.current) { primera.current = false; return; }
+    document.getElementById('contenido')?.focus({ preventScroll: true });
+  }, [pathname]);
   return (
     <>
+      <a className="saltar" href="#contenido">Saltar al contenido</a>
       <header className="barra">
-        <Link to={usuario ? INICIO[rol] : '/'} className="marca">IUHN</Link>
-        <nav>
+        <Link to={usuario ? INICIO[rol] : '/'} className="marca" aria-label="IUHN, ir al inicio">IUHN</Link>
+        <nav aria-label="Principal">
           {rol === 'PACIENTE' && <><NavLink to="/paciente">Inicio</NavLink><NavLink to="/buscar">Buscar especialistas</NavLink><NavLink to="/citas">Mis citas</NavLink></>}
           {rol === 'ESPECIALISTA' && <><NavLink to="/especialista">Mi panel</NavLink><NavLink to="/especialista/articulos">Mis artículos</NavLink></>}
           {rol === 'ADMINISTRADOR' && <><NavLink to="/admin" end>Panel</NavLink><NavLink to="/admin/reportes">Reportes</NavLink></>}
@@ -66,7 +75,7 @@ export default function App() {
           )}
         </nav>
       </header>
-      <main>
+      <main id="contenido" tabIndex={-1}>
         <Routes>
           <Route path="/" element={usuario ? <Navigate to={INICIO[rol]} /> : <Portada />} />
           <Route path="/login" element={<Login />} />
@@ -93,6 +102,7 @@ export default function App() {
       <footer className="pie">
         IUHN orienta y conecta; no diagnostica. En crisis: Línea de la Vida <strong>800 911 2000</strong> o <strong>911</strong>.
       </footer>
+      <PanelAccesibilidad />
     </>
   );
 }

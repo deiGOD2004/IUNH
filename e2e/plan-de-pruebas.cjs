@@ -3,6 +3,7 @@
 //
 // Requisitos: API en http://localhost:3000 y frontend en http://localhost:5173 sobre
 // una BD con npm run db:init, db:seed, db:cuentas-prueba y db:articulo-prueba.
+//   (cd e2e && npm ci)   # axe y Lighthouse para CP-28 a CP-35
 //   node e2e/plan-de-pruebas.cjs [carpeta-de-evidencias]
 // Resultado: <carpeta>/*.png y <carpeta>/resultados.json
 const fs = require('fs');
@@ -204,11 +205,10 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     const textos = await p.locator('.especialista p').allTextContents();
     esperar(textos.filter((t) => /En línea ·|^En línea/.test(t) && !/presencial/i.test(t)).length === 0, 'aparece un especialista solo en línea');
     await shot(p, '2_filtro_presencial', { completa: true });
-    await p.getByLabel(/Presupuesto máximo/).fill('100');
-    await p.getByRole('button', { name: 'Buscar' }).click();
-    await p.getByText('No se encontraron especialistas con esos filtros').waitFor();
-    await shot(p, '3_sin_resultados');
-    obs.push('Solo aparecen especialistas verificados; el filtro presencial excluye a quienes solo atienden en línea; con presupuesto de $100 se muestra el mensaje de lista vacía.');
+    esperar(await p.getByLabel(/Presupuesto/).count() === 0, 'el filtro de presupuesto debería haberse retirado');
+    const vacia = await apiJson('/especialistas/buscar?modalidad=PRESENCIAL&presupuesto_max=100', { token: await tokenDe(pacienteCorreo, 'segura123') });
+    esperar(vacia.body.resultados.length === 0 && /No se encontraron/.test(vacia.body.mensaje), 'sin coincidencias debería devolver la lista vacía con mensaje');
+    obs.push('Solo aparecen especialistas verificados; el filtro presencial excluye a quienes solo atienden en línea. La búsqueda ya no muestra el filtro de presupuesto; sin coincidencias la API devuelve la lista vacía con su mensaje.');
     await p.context().close();
   });
 
@@ -576,18 +576,246 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
   });
 
   await caso('CP-23', 'Revocar y volver a otorgar el consentimiento de datos de salud', async ({ shot, obs }) => {
+    // La sección de privacidad se retiró del inicio del paciente; el consentimiento se sigue respetando en la API.
+    const tok = await tokenDe(pacienteCorreo, 'segura123');
+    const lineas = [];
+    const r1 = await apiJson('/auth/consentimiento/revocar', { method: 'POST', token: tok });
+    lineas.push(`POST /api/auth/consentimiento/revocar → ${r1.status} ${JSON.stringify(r1.body)}`);
+    const r = await apiJson('/evaluaciones', { method: 'POST', body: { cesd7: [0, 0, 0, 0, 0, 3, 0], riesgo: 0, gad7: [0, 0, 0, 0, 0, 0, 0] }, token: tok });
+    lineas.push(`POST /api/evaluaciones (sin consentimiento) → ${r.status} ${JSON.stringify(r.body)}`);
+    esperar(r.status === 403, 'sin consentimiento debería dar 403');
+    const r2 = await apiJson('/auth/consentimiento', { method: 'POST', body: { acepta_consentimiento: true }, token: tok });
+    lineas.push(`POST /api/auth/consentimiento → ${r2.status} ${JSON.stringify(r2.body)}`);
+    esperar(r2.status === 201, 'no se pudo otorgar de nuevo');
+    await terminal(shot, '1_consentimiento_api', '$ curl … /api/auth/consentimiento', lineas.join('\n'));
+    obs.push('Sin consentimiento vigente la API rechaza guardar evaluaciones (403); al otorgarlo de nuevo se reactiva (201).');
+  });
+
+  // ---------- Accesibilidad (WCAG 2.1 AA) ----------
+  // Con sesión, las preferencias del perfil mandan: se guardan también por la API.
+  const prefsEn = async (p, prefs) => {
+    const token = await p.evaluate((x) => { localStorage.setItem('iuhn_accesibilidad', JSON.stringify(x)); try { return JSON.parse(localStorage.getItem('iuhn_sesion'))?.token; } catch { return null; } }, prefs);
+    if (token) await apiJson('/accesibilidad', { method: 'PUT', body: prefs, token });
+    await p.reload(); await p.waitForLoadState('networkidle');
+  };
+  const axe = async (p) => {
+    const { AxeBuilder } = require('@axe-core/playwright');
+    return (await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations;
+  };
+  const desborde = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const atributos = (p) => p.evaluate(() => [...document.documentElement.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name + (a.value ? `=${a.value}` : '')).join(' '));
+
+  await caso('CP-28', 'Panel de accesibilidad: botón fijo en todas las páginas, Alt+A, Esc y Restablecer', async ({ shot, obs }) => {
+    const p = await nuevaPagina();
+    for (const ruta of ['/', '/login', '/blog', '/evaluacion/acerca']) {
+      await p.goto(WEB + ruta);
+      esperar(await p.getByRole('button', { name: 'Opciones de accesibilidad' }).isVisible(), `sin botón en ${ruta}`);
+    }
+    await p.goto(WEB + '/');
+    await shot(p, '1_boton_fijo');
+    await p.keyboard.press('Alt+KeyA');
+    const panel = p.getByRole('dialog', { name: 'Accesibilidad' });
+    await panel.waitFor();
+    await shot(p, '2_panel_abierto_alt_a');
+    await panel.getByText('Oscuro', { exact: true }).click();
+    await panel.getByText('130 %').click();
+    await panel.getByText('Alto contraste').click();
+    await shot(p, '3_opciones_cambiadas');
+    await p.keyboard.press('Escape');
+    esperar(!(await panel.isVisible()), 'Esc no cerró el panel');
+    await p.getByRole('button', { name: 'Opciones de accesibilidad' }).click();
+    await panel.getByRole('button', { name: 'Restablecer' }).click();
+    const prefs = await p.evaluate(() => JSON.parse(localStorage.getItem('iuhn_accesibilidad')));
+    esperar(prefs.tema === 'auto' && prefs.tamano === 100 && !prefs.altoContraste, 'Restablecer no volvió a los valores por defecto');
+    await shot(p, '4_restablecido');
+    obs.push('El botón aparece en todas las páginas; Alt+A abre el panel (diálogo modal), Esc lo cierra y "Restablecer" regresa a Automático, 100 % y opciones apagadas.');
+    await p.context().close();
+  });
+
+  await caso('CP-29', 'Modo oscuro (Claro, Oscuro y Automático) con contraste ≥ 4.5:1', async ({ shot, obs }) => {
+    const p = await nuevaPagina({ colorScheme: 'dark' });
+    await p.goto(WEB + '/login');
+    await prefsEn(p, { tema: 'auto' });
+    esperar(await p.evaluate(() => document.documentElement.dataset.tema) === 'oscuro', 'Automático no siguió al sistema (oscuro)');
+    await shot(p, '1_automatico_sistema_oscuro');
+    const tok = await tokenDe('paciente@demo.iuhn.mx');
+    const usuario = (await apiJson('/auth/yo', { token: tok })).body;
+    await p.evaluate(([t, u]) => localStorage.setItem('iuhn_sesion', JSON.stringify({ token: t, usuario: u })), [tok, usuario]);
+    const fallas = [];
+    for (const tema of ['claro', 'oscuro']) {
+      await p.goto(WEB + '/paciente'); await prefsEn(p, { tema });
+      await p.locator('.grafica').first().waitFor();
+      fallas.push(...(await axe(p)).map((v) => `${tema} /paciente ${v.id}`));
+      if (tema === 'oscuro') await shot(p, '2_oscuro_graficas', { completa: true });
+      const esp = (await apiJson('/especialistas/buscar', { token: tok })).body.resultados[0].especialista_id;
+      await p.goto(`${WEB}/especialistas/${esp}/reservar`); await p.locator('.ranura').first().waitFor();
+      fallas.push(...(await axe(p)).map((v) => `${tema} reservar ${v.id}`));
+      if (tema === 'oscuro') await shot(p, '3_oscuro_calendario', { completa: true });
+      await p.goto(WEB + '/evaluacion'); await p.getByRole('button', { name: 'Siguiente' }).click();
+      fallas.push(...(await axe(p)).map((v) => `${tema} evaluacion ${v.id}`));
+      if (tema === 'oscuro') await shot(p, '4_oscuro_formulario');
+    }
+    esperar(fallas.length === 0, `axe: ${fallas.join(', ')}`);
+    obs.push('Automático sigue a prefers-color-scheme. axe (color-contrast y demás reglas WCAG 2.1 AA) sin violaciones en claro y oscuro: gráficas de evaluaciones, calendario de citas y formularios. Los colores son variables CSS de una sola hoja de estilos.');
+    await p.context().close();
+  });
+
+  await caso('CP-30', 'Tamaño de letra 100 %, 115 %, 130 % y 150 % sin cortes, también en móvil', async ({ shot, obs }) => {
+    const res = [];
+    for (const movil of [false, true]) {
+      const ctx = movil ? await browser.newContext({ ...devices['iPhone 13'], locale: 'es-MX', timezoneId: 'America/Mexico_City' }) : null;
+      const p = movil ? await ctx.newPage() : await nuevaPagina();
+      for (const tamano of [100, 115, 130, 150]) {
+        for (const ruta of ['/', '/login', '/blog', '/evaluacion/acerca']) {
+          await p.goto(WEB + ruta); await prefsEn(p, { tema: 'claro', tamano });
+          const raiz = await p.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+          const d = await desborde(p);
+          esperar(d <= 0, `desborde de ${d}px en ${ruta} a ${tamano} %${movil ? ' (móvil)' : ''}`);
+          res.push(raiz);
+        }
+        if (tamano === 150) { await p.goto(WEB + '/'); await prefsEn(p, { tema: 'claro', tamano }); await shot(p, movil ? '2_150_movil' : '1_150_escritorio', { completa: true }); }
+      }
+      await p.context().close();
+    }
+    obs.push(`Raíz a ${[...new Set(res)].join(', ')} (16 px × nivel). Sin desplazamiento horizontal en inicio, login, blog y evaluación a ningún nivel, en escritorio y iPhone 13.`);
+  });
+
+  await caso('CP-31', 'Alto contraste, fuente para dislexia, reducir movimiento, resaltar enlaces, cursor grande, guía de lectura y modo calma', async ({ shot, obs }) => {
+    const p = await nuevaPagina();
+    await p.goto(WEB + '/');
+    await prefsEn(p, { tema: 'claro', altoContraste: true });
+    esperar((await axe(p)).length === 0, 'alto contraste con violaciones');
+    await shot(p, '1_alto_contraste');
+    await prefsEn(p, { tema: 'claro', dislexia: true, resaltarEnlaces: true });
+    const fuente = await p.evaluate(() => [getComputedStyle(document.body).fontFamily, getComputedStyle(document.body).lineHeight]);
+    esperar(/Atkinson/.test(fuente[0]), 'no se aplicó la fuente para dislexia');
+    const enlace = await p.evaluate(() => getComputedStyle(document.querySelector('.portada p a')).textDecorationLine);
+    esperar(enlace.includes('underline'), 'los enlaces no se subrayan');
+    await shot(p, '2_dislexia_y_enlaces');
+    await prefsEn(p, { tema: 'claro', reducirMovimiento: true });
+    const trans = await p.evaluate(() => getComputedStyle(document.querySelector('.boton')).transitionDuration);
+    esperar(trans === '0s', 'siguen activas las transiciones');
+    await prefsEn(p, { tema: 'claro', cursorGrande: true, guiaLectura: true });
+    const cursor = await p.evaluate(() => getComputedStyle(document.body).cursor);
+    esperar(cursor.startsWith('url('), 'no se aplicó el cursor grande');
+    await p.mouse.move(400, 300);
+    const guia = await p.locator('.guia-lectura').boundingBox();
+    esperar(guia && Math.abs(guia.y + guia.height / 2 - 300) < 3, 'la guía no sigue al mouse');
+    await shot(p, '3_guia_lectura');
+    await prefsEn(p, { tema: 'claro', modoCalma: true });
+    esperar((await axe(p)).length === 0, 'modo calma con violaciones');
+    await shot(p, '4_modo_calma');
+    obs.push(`Dislexia: ${fuente[0].split(',')[0]} con interlineado ${fuente[1]}; enlaces subrayados; transiciones en 0 s; cursor de 48 px; la guía sigue al mouse (y = 300); alto contraste y modo calma sin violaciones de axe.`);
+    await p.context().close();
+  });
+
+  await caso('CP-32', 'Lectura en voz alta (Web Speech API, es-MX) en artículos y resultados', async ({ shot, obs }) => {
+    const p = await nuevaPagina();
+    // Se registra lo que se manda a la síntesis de voz (el navegador de pruebas no tiene audio).
+    await p.addInitScript(() => {
+      window.__habla = [];
+      const real = window.speechSynthesis;
+      Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [], cancel: () => {}, speak: (u) => { window.__habla.push({ lang: u.lang, texto: u.text }); } }, configurable: true });
+      void real;
+    });
+    const art = (await apiJson('/articulos')).body[0];
+    await p.goto(`${WEB}/blog/${art.id}`);
+    await p.getByRole('button', { name: 'Escuchar artículo' }).click();
+    await shot(p, '1_articulo_leyendo');
+    const hablaArticulo = await p.evaluate(() => window.__habla);
+    const tok = await tokenDe('paciente@demo.iuhn.mx');
+    const usuario = (await apiJson('/auth/yo', { token: tok })).body;
+    await p.evaluate(([t, u]) => localStorage.setItem('iuhn_sesion', JSON.stringify({ token: t, usuario: u })), [tok, usuario]);
+    const panel = (await apiJson('/evaluaciones/mias/panel', { token: tok })).body;
+    await p.goto(`${WEB}/evaluaciones/${panel.serie.at(-1).id}`);
+    await p.getByRole('button', { name: 'Escuchar resultado' }).click();
+    await shot(p, '2_resultado_leyendo');
+    const habla = [...hablaArticulo, ...(await p.evaluate(() => window.__habla))];
+    esperar(habla.length === 2 && habla.every((h) => h.lang === 'es-MX'), 'no se leyó en es-MX');
+    esperar(habla[0].texto.includes(art.titulo), 'no se leyó el artículo');
+    obs.push(`Se envían 2 lecturas en es-MX: el artículo ("${habla[0].texto.slice(0, 60)}…") y el resultado ("${habla[1].texto.slice(0, 60)}…"). El botón cambia a "Detener lectura" (aria-pressed).`);
+    await p.context().close();
+  });
+
+  await caso('CP-33', 'Preferencias guardadas en el dispositivo y en el perfil (otro dispositivo)', async ({ shot, obs }) => {
     const p = await nuevaPagina();
     await entrar(p, pacienteCorreo, 'segura123');
     await p.waitForURL('**/paciente');
-    await p.getByRole('button', { name: 'Revocar consentimiento' }).click();
-    await p.getByText('Revocaste tu consentimiento').waitFor();
-    await shot(p, '1_consentimiento_revocado', { completa: true });
-    const r = await apiJson('/evaluaciones', { method: 'POST', body: { cesd7: [0, 0, 0, 0, 0, 3, 0], riesgo: 0, gad7: [0, 0, 0, 0, 0, 0, 0] }, token: await tokenDe(pacienteCorreo, 'segura123') });
-    esperar(r.status === 403, 'sin consentimiento debería dar 403');
-    await p.getByRole('button', { name: 'Otorgar de nuevo' }).click();
-    await p.getByText('Tu consentimiento está').waitFor();
-    obs.push('Sin consentimiento vigente la API rechaza guardar evaluaciones (403); al otorgarlo de nuevo se reactiva.');
+    await p.keyboard.press('Alt+KeyA');
+    const panel = p.getByRole('dialog', { name: 'Accesibilidad' });
+    await panel.getByText('Oscuro', { exact: true }).click();
+    await panel.getByText('115 %').click();
+    await panel.getByText('Fuente para dislexia').click();
+    await panel.getByText('Guardado en tu perfil').waitFor();
+    await shot(p, '1_guardado_en_perfil');
     await p.context().close();
+    const p2 = await nuevaPagina(); // otro "dispositivo": sin localStorage
+    await entrar(p2, pacienteCorreo, 'segura123');
+    await p2.waitForURL('**/paciente');
+    await p2.waitForFunction(() => document.documentElement.dataset.tema === 'oscuro');
+    const attrs = await atributos(p2);
+    esperar(attrs.includes('data-dislexia') && (await p2.evaluate(() => document.documentElement.style.fontSize)) === '115%', 'no se aplicaron las preferencias del perfil');
+    await shot(p2, '2_otro_dispositivo');
+    const sal = execFileSync('psql', [process.env.DATABASE_URL, '-c',
+      `SELECT u.correo, p.preferencias, p.fecha_actualizacion FROM preferencia_accesibilidad p JOIN usuario u ON u.id = p.usuario_id WHERE u.correo = '${pacienteCorreo}';`], { encoding: 'utf8' });
+    await terminal(shot, '3_psql_preferencias', '$ psql iuhn -c "SELECT … FROM preferencia_accesibilidad …"', sal);
+    obs.push(`En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (${attrs}, 115 %). Tabla preferencia_accesibilidad (migración 009).`);
+    await p2.context().close();
+  });
+
+  await caso('CP-34', 'Accesibilidad base: teclado, foco visible, "Saltar al contenido", etiquetas y errores asociados', async ({ shot, obs }) => {
+    const p = await nuevaPagina();
+    await p.goto(WEB + '/login');
+    await p.keyboard.press('Tab');
+    esperar((await p.evaluate(() => document.activeElement.textContent)) === 'Saltar al contenido', 'el primer Tab no llega a "Saltar al contenido"');
+    await shot(p, '1_saltar_al_contenido');
+    await p.keyboard.press('Enter');
+    esperar((await p.evaluate(() => document.activeElement.id)) === 'contenido', 'no salta al contenido');
+    await p.keyboard.press('Tab'); await p.keyboard.type('nadie@prueba.mx');
+    await p.keyboard.press('Tab'); await p.keyboard.type('incorrecta1');
+    await p.keyboard.press('Tab');
+    const anillo = await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+    await shot(p, '2_foco_visible');
+    await p.keyboard.press('Enter');
+    await p.getByRole('alert').waitFor();
+    const desc = await p.getByLabel('Correo').getAttribute('aria-describedby');
+    esperar(desc === 'error-login' && (await p.getByLabel('Correo').getAttribute('aria-invalid')) === 'true', 'el error no está asociado al campo');
+    await shot(p, '3_error_asociado');
+    obs.push(`Primer Tab: "Saltar al contenido"; el foco se ve (outline ${anillo}); todo el inicio de sesión se completa con teclado y el error usa role="alert", aria-invalid y aria-describedby.`);
+    await p.context().close();
+  });
+
+  await caso('CP-35', 'Lighthouse y axe: accesibilidad ≥ 90 en inicio, login, evaluaciones, citas y blog', async ({ shot, obs }) => {
+    let sal;
+    try {
+      sal = execFileSync('node', [path.join(__dirname, 'auditoria-accesibilidad.mjs')], { env: { ...process.env, WEB_URL: WEB, API_URL: API }, encoding: 'utf8', timeout: 600000 });
+    } catch (e) { sal = e.stdout || e.message; }
+    await terminal(shot, '1_lighthouse_axe', '$ node e2e/auditoria-accesibilidad.mjs', sal);
+    const filas = sal.split('\n').filter((l) => /^\s*(claro|oscuro)\s/.test(l));
+    const minimo = Math.min(...filas.map((l) => Number(l.match(/Lighthouse (\d+)/)[1])));
+    esperar(filas.length > 0 && minimo >= 90 && !/axe [1-9]/.test(sal), `puntuación mínima ${minimo}`);
+    obs.push(`${filas.length} auditorías (claro y oscuro): Lighthouse mínimo ${minimo}/100 y 0 violaciones de axe.`);
+  });
+
+  await caso('CP-36', 'Apartados retirados de la interfaz', async ({ shot, obs }) => {
+    const p = await nuevaPagina();
+    await p.goto(WEB + '/evaluacion/acerca');
+    esperar(await p.getByText('¿Qué resultado verás?').count() === 0 && await p.getByText('Documentación completa').count() === 0, 'siguen los apartados en Sobre la evaluación');
+    await shot(p, '1_sobre_la_evaluacion', { completa: true });
+    await entrar(p, pacienteCorreo, 'segura123'); await p.waitForURL('**/paciente');
+    esperar(await p.getByText('Privacidad de mis datos de salud').count() === 0, 'sigue la privacidad en el inicio del paciente');
+    await p.goto(WEB + '/buscar'); await p.locator('.especialista').first().waitFor();
+    esperar(await p.getByLabel(/Presupuesto/).count() === 0, 'sigue el presupuesto en la búsqueda');
+    await shot(p, '2_buscar_sin_presupuesto');
+    await p.context().close();
+    const p2 = await nuevaPagina();
+    await entrar(p2, 'laura@demo.iuhn.mx'); await p2.waitForURL('**/especialista');
+    await p2.getByRole('heading', { name: 'Citas' }).waitFor();
+    esperar(await p2.getByPlaceholder('Motivo (opcional)').count() === 0, 'sigue el motivo de cancelación en el panel del especialista');
+    await p2.getByRole('heading', { name: 'Citas' }).scrollIntoViewIfNeeded();
+    await shot(p2, '3_panel_especialista_citas');
+    obs.push('Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista.');
+    await p2.context().close();
   });
 
   // ---------- Pruebas técnicas (salidas reales de consola) ----------

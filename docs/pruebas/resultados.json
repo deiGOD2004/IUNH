@@ -9,7 +9,7 @@
       "CP-01_2_formulario_completo.png",
       "CP-01_3_cuenta_creada.png"
     ],
-    "ms": 1293
+    "ms": 1241
   },
   {
     "id": "CP-02",
@@ -20,7 +20,7 @@
       "CP-02_1_menor_de_edad.png",
       "CP-02_2_correo_duplicado.png"
     ],
-    "ms": 1098
+    "ms": 1051
   },
   {
     "id": "CP-03",
@@ -33,20 +33,20 @@
       "CP-03_3_especialista.png",
       "CP-03_4_admin.png"
     ],
-    "ms": 2170
+    "ms": 2032
   },
   {
     "id": "CP-04",
     "nombre": "Evaluación PEE de 3 pasos y resultado orientativo guardado",
     "resultado": "PASA",
-    "observaciones": "Evaluación #1: CESD-7 = 12 (≥ 9), GAD-7 = 6, 15 respuestas guardadas; nivel \"Se recomienda buscar apoyo\" y recomendaciones ordenadas por compatibilidad.",
+    "observaciones": "Evaluación #9: CESD-7 = 12 (≥ 9), GAD-7 = 6, 15 respuestas guardadas; nivel \"Se recomienda buscar apoyo\" y recomendaciones ordenadas por modalidad y disponibilidad.",
     "evidencias": [
       "CP-04_1_paso1_preferencias.png",
       "CP-04_2_paso2_cesd7_riesgo.png",
       "CP-04_3_paso3_gad7.png",
       "CP-04_4_resultado_y_recomendaciones.png"
     ],
-    "ms": 2462
+    "ms": 2330
   },
   {
     "id": "CP-05",
@@ -56,30 +56,29 @@
     "evidencias": [
       "CP-05_1_alerta_urgencia.png"
     ],
-    "ms": 1056
+    "ms": 968
   },
   {
     "id": "CP-06",
-    "nombre": "Búsqueda de especialistas con filtros y porcentaje de compatibilidad",
+    "nombre": "Búsqueda de especialistas con filtros, ordenada por disponibilidad",
     "resultado": "PASA",
-    "observaciones": "Solo aparecen especialistas verificados; el filtro presencial excluye a quienes solo atienden en línea; con presupuesto de $100 se muestra el mensaje de lista vacía.",
+    "observaciones": "Solo aparecen especialistas verificados; el filtro presencial excluye a quienes solo atienden en línea. La búsqueda ya no muestra el filtro de presupuesto; sin coincidencias la API devuelve la lista vacía con su mensaje.",
     "evidencias": [
       "CP-06_1_sin_filtros.png",
-      "CP-06_2_filtro_presencial.png",
-      "CP-06_3_sin_resultados.png"
+      "CP-06_2_filtro_presencial.png"
     ],
-    "ms": 1943
+    "ms": 1595
   },
   {
     "id": "CP-07",
-    "nombre": "Prioridad a tarifa social o pro-bono a igual compatibilidad",
+    "nombre": "Prioridad a tarifa social o pro-bono a igual disponibilidad",
     "resultado": "PASA",
-    "observaciones": "Orden devuelto: Jorge 100 % (social), Laura 100 % (social), Mariana 100 %, Andrés 100 %.",
+    "observaciones": "Orden devuelto: Laura (94 libres, social), Jorge (69 libres, social), Andrés (56 libres), Mariana (38 libres).",
     "evidencias": [
       "CP-07_1_configurar_tarifa_social.png",
       "CP-07_2_orden_resultados.png"
     ],
-    "ms": 1525
+    "ms": 1299
   },
   {
     "id": "CP-08",
@@ -91,7 +90,7 @@
       "CP-08_2_panel_sin_verificar.png",
       "CP-08_3_solicitud_auto_coincide.png"
     ],
-    "ms": 1311
+    "ms": 1189
   },
   {
     "id": "CP-09",
@@ -101,7 +100,7 @@
     "evidencias": [
       "CP-09_1_sep_sin_respuesta.png"
     ],
-    "ms": 815
+    "ms": 666
   },
   {
     "id": "CP-10",
@@ -114,7 +113,7 @@
       "CP-10_3_panel_especialista_verificado.png",
       "CP-10_4_notificacion_verificado.png"
     ],
-    "ms": 1976
+    "ms": 1795
   },
   {
     "id": "CP-11",
@@ -126,20 +125,20 @@
       "CP-11_1_vista_semanal.png",
       "CP-11_2_semana_siguiente.png"
     ],
-    "ms": 1864
+    "ms": 1769
   },
   {
     "id": "CP-12",
     "nombre": "Reserva de cita: queda \"Por confirmar\" y se notifica al especialista",
     "resultado": "PASA",
-    "observaciones": "Cita #1 creada en POR_CONFIRMAR; el horario pasa a RESERVADO; el especialista ve la campana con contador y la notificación (y recibe correo).",
+    "observaciones": "Cita #11 creada en POR_CONFIRMAR; el horario pasa a RESERVADO; el especialista ve la campana con contador y la notificación (y recibe correo).",
     "evidencias": [
       "CP-12_1_confirmar_horario.png",
       "CP-12_2_mis_citas_por_confirmar.png",
       "CP-12_3_campana_especialista.png",
       "CP-12_4_notificacion_nueva_cita.png"
     ],
-    "ms": 2291
+    "ms": 2077
   },
   {
     "id": "CP-13",
@@ -151,7 +150,7 @@
       "CP-13_2_cita_confirmada_paciente.png",
       "CP-13_3_notificacion_confirmada.png"
     ],
-    "ms": 1880
+    "ms": 1741
   },
   {
     "id": "CP-14",
@@ -163,7 +162,7 @@
       "CP-14_2_cita_cancelada.png",
       "CP-14_3_notificacion_cancelacion.png"
     ],
-    "ms": 2568
+    "ms": 2331
   },
   {
     "id": "CP-15",
@@ -174,7 +173,7 @@
       "CP-15_1_especialista_con_cita.png",
       "CP-15_2_otro_especialista_403.png"
     ],
-    "ms": 1580
+    "ms": 1383
   },
   {
     "id": "CP-16",
@@ -185,7 +184,7 @@
       "CP-16_1_borrador_guardado.png",
       "CP-16_2_en_revision.png"
     ],
-    "ms": 1291
+    "ms": 1141
   },
   {
     "id": "CP-17",
@@ -196,7 +195,7 @@
       "CP-17_1_scripts.png",
       "CP-17_2_blog_etiqueta_prueba.png"
     ],
-    "ms": 1298
+    "ms": 1208
   },
   {
     "id": "CP-18",
@@ -208,7 +207,7 @@
       "CP-18_2_blog_publico_visitante.png",
       "CP-18_3_lectura_articulo.png"
     ],
-    "ms": 1684
+    "ms": 1490
   },
   {
     "id": "CP-19",
@@ -219,7 +218,7 @@
       "CP-19_1_formulario_reporte.png",
       "CP-19_2_reporte_enviado.png"
     ],
-    "ms": 1177
+    "ms": 1143
   },
   {
     "id": "CP-20",
@@ -232,7 +231,7 @@
       "CP-20_3_reporte_cerrado.png",
       "CP-20_4_login_cuenta_suspendida.png"
     ],
-    "ms": 2110
+    "ms": 2045
   },
   {
     "id": "CP-21",
@@ -242,7 +241,7 @@
     "evidencias": [
       "CP-21_1_metricas.png"
     ],
-    "ms": 800
+    "ms": 649
   },
   {
     "id": "CP-22",
@@ -254,17 +253,124 @@
       "CP-22_2_blog_movil.png",
       "CP-22_3_mis_citas_movil.png"
     ],
-    "ms": 1433
+    "ms": 1288
   },
   {
     "id": "CP-23",
     "nombre": "Revocar y volver a otorgar el consentimiento de datos de salud",
     "resultado": "PASA",
-    "observaciones": "Sin consentimiento vigente la API rechaza guardar evaluaciones (403); al otorgarlo de nuevo se reactiva.",
+    "observaciones": "Sin consentimiento vigente la API rechaza guardar evaluaciones (403); al otorgarlo de nuevo se reactiva (201).",
     "evidencias": [
-      "CP-23_1_consentimiento_revocado.png"
+      "CP-23_1_consentimiento_api.png"
+    ],
+    "ms": 417
+  },
+  {
+    "id": "CP-28",
+    "nombre": "Panel de accesibilidad: botón fijo en todas las páginas, Alt+A, Esc y Restablecer",
+    "resultado": "PASA",
+    "observaciones": "El botón aparece en todas las páginas; Alt+A abre el panel (diálogo modal), Esc lo cierra y \"Restablecer\" regresa a Automático, 100 % y opciones apagadas.",
+    "evidencias": [
+      "CP-28_1_boton_fijo.png",
+      "CP-28_2_panel_abierto_alt_a.png",
+      "CP-28_3_opciones_cambiadas.png",
+      "CP-28_4_restablecido.png"
+    ],
+    "ms": 1593
+  },
+  {
+    "id": "CP-29",
+    "nombre": "Modo oscuro (Claro, Oscuro y Automático) con contraste ≥ 4.5:1",
+    "resultado": "PASA",
+    "observaciones": "Automático sigue a prefers-color-scheme. axe (color-contrast y demás reglas WCAG 2.1 AA) sin violaciones en claro y oscuro: gráficas de evaluaciones, calendario de citas y formularios. Los colores son variables CSS de una sola hoja de estilos.",
+    "evidencias": [
+      "CP-29_1_automatico_sistema_oscuro.png",
+      "CP-29_2_oscuro_graficas.png",
+      "CP-29_3_oscuro_calendario.png",
+      "CP-29_4_oscuro_formulario.png"
+    ],
+    "ms": 6048
+  },
+  {
+    "id": "CP-30",
+    "nombre": "Tamaño de letra 100 %, 115 %, 130 % y 150 % sin cortes, también en móvil",
+    "resultado": "PASA",
+    "observaciones": "Raíz a 16px, 18.4px, 20.8px, 24px (16 px × nivel). Sin desplazamiento horizontal en inicio, login, blog y evaluación a ningún nivel, en escritorio y iPhone 13.",
+    "evidencias": [
+      "CP-30_1_150_escritorio.png",
+      "CP-30_2_150_movil.png"
+    ],
+    "ms": 19360
+  },
+  {
+    "id": "CP-31",
+    "nombre": "Alto contraste, fuente para dislexia, reducir movimiento, resaltar enlaces, cursor grande, guía de lectura y modo calma",
+    "resultado": "PASA",
+    "observaciones": "Dislexia: \"Atkinson Hyperlegible\" con interlineado 28.8px; enlaces subrayados; transiciones en 0 s; cursor de 48 px; la guía sigue al mouse (y = 300); alto contraste y modo calma sin violaciones de axe.",
+    "evidencias": [
+      "CP-31_1_alto_contraste.png",
+      "CP-31_2_dislexia_y_enlaces.png",
+      "CP-31_3_guia_lectura.png",
+      "CP-31_4_modo_calma.png"
+    ],
+    "ms": 4553
+  },
+  {
+    "id": "CP-32",
+    "nombre": "Lectura en voz alta (Web Speech API, es-MX) en artículos y resultados",
+    "resultado": "PASA",
+    "observaciones": "Se envían 2 lecturas en es-MX: el artículo (\"Artículo de prueba: cómo prepararte para tu primera consulta…\") y el resultado (\"Resultado orientativo (no es un diagnóstico). Se recomienda …\"). El botón cambia a \"Detener lectura\" (aria-pressed).",
+    "evidencias": [
+      "CP-32_1_articulo_leyendo.png",
+      "CP-32_2_resultado_leyendo.png"
     ],
     "ms": 922
+  },
+  {
+    "id": "CP-33",
+    "nombre": "Preferencias guardadas en el dispositivo y en el perfil (otro dispositivo)",
+    "resultado": "PASA",
+    "observaciones": "En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (data-tema=oscuro data-dislexia, 115 %). Tabla preferencia_accesibilidad (migración 009).",
+    "evidencias": [
+      "CP-33_1_guardado_en_perfil.png",
+      "CP-33_2_otro_dispositivo.png",
+      "CP-33_3_psql_preferencias.png"
+    ],
+    "ms": 2498
+  },
+  {
+    "id": "CP-34",
+    "nombre": "Accesibilidad base: teclado, foco visible, \"Saltar al contenido\", etiquetas y errores asociados",
+    "resultado": "PASA",
+    "observaciones": "Primer Tab: \"Saltar al contenido\"; el foco se ve (outline solid); todo el inicio de sesión se completa con teclado y el error usa role=\"alert\", aria-invalid y aria-describedby.",
+    "evidencias": [
+      "CP-34_1_saltar_al_contenido.png",
+      "CP-34_2_foco_visible.png",
+      "CP-34_3_error_asociado.png"
+    ],
+    "ms": 1062
+  },
+  {
+    "id": "CP-35",
+    "nombre": "Lighthouse y axe: accesibilidad ≥ 90 en inicio, login, evaluaciones, citas y blog",
+    "resultado": "PASA",
+    "observaciones": "18 auditorías (claro y oscuro): Lighthouse mínimo 100/100 y 0 violaciones de axe.",
+    "evidencias": [
+      "CP-35_1_lighthouse_axe.png"
+    ],
+    "ms": 107439
+  },
+  {
+    "id": "CP-36",
+    "nombre": "Apartados retirados de la interfaz",
+    "resultado": "PASA",
+    "observaciones": "Sin \"¿Qué resultado verás?\" ni \"Documentación completa\" en Sobre la evaluación; sin \"Privacidad de mis datos de salud\" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista.",
+    "evidencias": [
+      "CP-36_1_sobre_la_evaluacion.png",
+      "CP-36_2_buscar_sin_presupuesto.png",
+      "CP-36_3_panel_especialista_citas.png"
+    ],
+    "ms": 1630
   },
   {
     "id": "CP-24",
@@ -274,26 +380,26 @@
     "evidencias": [
       "CP-24_1_psql_hashes.png"
     ],
-    "ms": 415
+    "ms": 386
   },
   {
     "id": "CP-25",
     "nombre": "Concurrencia: 100 solicitudes simultáneas por endpoint con p95 < 2 s (RNF-09 y RNF-01)",
     "resultado": "PASA",
-    "observaciones": "GET /api/especialistas (directorio): p95 109 ms, 0 errores; GET /api/especialistas/buscar (motor): p95 114 ms, 0 errores; GET /api/articulos (blog): p95 57 ms, 0 errores; GET /api/evaluaciones/mias (PEE): p95 78 ms, 0 errores.",
+    "observaciones": "GET /api/especialistas (directorio): p95 129 ms, 0 errores; GET /api/especialistas/buscar (motor): p95 89 ms, 0 errores; GET /api/articulos (blog): p95 48 ms, 0 errores; GET /api/evaluaciones/mias (PEE): p95 62 ms, 0 errores.",
     "evidencias": [
       "CP-25_1_estres.png"
     ],
-    "ms": 948
+    "ms": 867
   },
   {
     "id": "CP-26",
     "nombre": "Suite de pruebas automatizadas del backend (unitarias, de aceptación y de migración)",
     "resultado": "PASA",
-    "observaciones": "26 de 26 pruebas pasan (node:test + supertest contra PostgreSQL real).",
+    "observaciones": "45 de 45 pruebas pasan (node:test + supertest contra PostgreSQL real).",
     "evidencias": [
       "CP-26_1_npm_test.png"
     ],
-    "ms": 7776
+    "ms": 8946
   }
 ]

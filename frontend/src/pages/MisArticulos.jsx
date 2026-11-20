@@ -39,8 +39,8 @@ export default function MisArticulos() {
           <button className="boton">{form.id ? 'Guardar cambios' : 'Guardar borrador'}</button>
           {form.id && <button type="button" className="boton secundario" onClick={() => setForm(VACIO)}>Cancelar</button>}
         </div>
-        {error && <p className="error">{error}</p>}
-        {ok && <p className="exito">{ok}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {ok && <p className="exito" role="status">{ok}</p>}
       </form>
       {lista.length === 0 ? <p className="nota">Aún no tienes artículos.</p> : lista.map((a) => (
         <div key={a.id} className="tarjeta">

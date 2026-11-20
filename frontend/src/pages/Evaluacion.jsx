@@ -10,8 +10,8 @@ function Escala({ escala, valores, onChange }) {
       <p className="instr">{escala.instrucciones}</p>
       {escala.items.map((it, i) => (
         <div className="item" key={it.numero}>
-          <p>{it.texto}</p>
-          <div className="opciones">
+          <p id={`p-${escala.codigo}-${it.numero}`}>{it.texto}</p>
+          <div className="opciones" role="radiogroup" aria-labelledby={`p-${escala.codigo}-${it.numero}`}>
             {escala.opciones.map((o) => (
               <label key={o.valor} className={valores[i] === o.valor ? 'sel' : ''}>
                 <input type="radio" name={`${escala.codigo}-${it.numero}`} checked={valores[i] === o.valor} onChange={() => onChange(i, o.valor)} />
@@ -101,7 +101,7 @@ export default function Evaluacion() {
           </div>
         </>
       )}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
     </section>
   );
 }

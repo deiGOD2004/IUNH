@@ -2,8 +2,6 @@
 // Resumen de docs/instrumentos/ (cesd7.md, gad7.md, phq9_item9.md y pee.md).
 import { Link } from 'react-router-dom';
 
-const REPO = 'https://github.com/deiGOD2004/IUNH/blob/main/docs/instrumentos';
-
 export default function SobreLaEvaluacion() {
   return (
     <section className="tarjeta lectura">
@@ -24,10 +22,7 @@ export default function SobreLaEvaluacion() {
         <li>El <strong>ítem 9 del PHQ-9</strong> (Kroenke et al., 2001) pregunta por pensamientos de muerte o de hacerse daño. Cualquier respuesta distinta de "Ningún día" detiene la evaluación y muestra las líneas de ayuda.</li>
         <li>Son breves, de uso libre y se aplican sin modificar sus ítems ni sus puntos de corte.</li>
       </ul>
-      <h3>¿Qué resultado verás?</h3>
-      <p>Uno de tres niveles orientativos: <em>Sin síntomas relevantes</em>, <em>Síntomas leves</em> o <em>Se recomienda buscar apoyo</em>. Tus respuestas solo las ven tú y el especialista con quien tengas una cita activa.</p>
       <p className="aviso">Si estás en crisis, llama a la Línea de la Vida <strong>800 911 2000</strong> o al <strong>911</strong>.</p>
-      <p>Documentación completa: <a href={`${REPO}/cesd7.md`}>CESD-7</a> · <a href={`${REPO}/gad7.md`}>GAD-7</a> · <a href={`${REPO}/phq9_item9.md`}>Ítem 9 del PHQ-9</a> · <a href={`${REPO}/pee.md`}>Relación con el PEE</a></p>
       <Link className="boton" to="/evaluacion">Contestar la evaluación</Link>
     </section>
   );

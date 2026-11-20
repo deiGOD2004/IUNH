@@ -24,8 +24,8 @@ export default function AdminReportes() {
   return (
     <section>
       <h2>Reportes de usuarios</h2>
-      {msg && <p className="error">{msg}</p>}
-      {ok && <p className="exito">{ok}</p>}
+      {msg && <p className="error" role="alert">{msg}</p>}
+      {ok && <p className="exito" role="status">{ok}</p>}
       {reportes.length === 0 ? <p className="nota">No hay reportes.</p> : reportes.map((r) => (
         <div key={r.id} className="tarjeta">
           <div className="fila entre">
@@ -39,8 +39,8 @@ export default function AdminReportes() {
             <>
               {r.estado === 'ABIERTO' && <button className="boton secundario" onClick={intentar(() => llamar(`/reportes/admin/${r.id}`, { method: 'PATCH', body: { estado: 'EN_REVISION' } }), 'Reporte en revisión.')}>Tomar en revisión</button>}
               <div className="fila">
-                <input placeholder="Resolución (obligatoria para cerrar)" value={f(r.id).resolucion} onChange={(e) => set(r.id, 'resolucion', e.target.value)} />
-                <select value={f(r.id).sancion} onChange={(e) => set(r.id, 'sancion', e.target.value)}>
+                <input aria-label="Resolución (obligatoria para cerrar)" placeholder="Resolución (obligatoria para cerrar)" value={f(r.id).resolucion} onChange={(e) => set(r.id, 'resolucion', e.target.value)} />
+                <select aria-label="Sanción" value={f(r.id).sancion} onChange={(e) => set(r.id, 'sancion', e.target.value)}>
                   <option value="NINGUNA">Sin sanción</option><option value="SUSPENDIDA">Suspender cuenta</option><option value="BLOQUEADA">Bloquear cuenta</option>
                 </select>
                 <button className="boton" onClick={intentar(() => llamar(`/reportes/admin/${r.id}`, { method: 'PATCH', body: { estado: 'CERRADO', ...f(r.id) } }), 'Reporte cerrado.')}>Cerrar reporte</button>

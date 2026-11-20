@@ -7,7 +7,7 @@ import TarjetaEspecialista from '../componentes/TarjetaEspecialista.jsx';
 
 export default function BuscarEspecialistas() {
   const { llamar } = useAuth();
-  const [filtros, setFiltros] = useState({ modalidad: '', presupuesto_max: '' });
+  const [filtros, setFiltros] = useState({ modalidad: '' });
   const [res, setRes] = useState(null);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
@@ -17,7 +17,6 @@ export default function BuscarEspecialistas() {
     setError(''); setCargando(true);
     const q = new URLSearchParams();
     if (filtros.modalidad) q.append('modalidad', filtros.modalidad);
-    if (filtros.presupuesto_max !== '') q.append('presupuesto_max', filtros.presupuesto_max);
     try {
       setRes(await llamar(`/especialistas/buscar?${q}`));
     } catch (err) { setRes(null); setError(err.message); }
@@ -36,16 +35,13 @@ export default function BuscarEspecialistas() {
               {Object.entries(MODALIDAD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
-          <label>Presupuesto máximo (MXN)
-            <input type="number" min="0" value={filtros.presupuesto_max} onChange={(e) => setFiltros({ ...filtros, presupuesto_max: e.target.value })} placeholder="Opcional" />
-          </label>
           <button className="boton" disabled={cargando}>{cargando ? 'Buscando…' : 'Buscar'}</button>
         </div>
         <p className="nota">Ordenados por disponibilidad: primero quien tiene un horario libre más pronto.</p>
       </form>
 
       {error && (
-        <p className="error">{error} {error.includes('evaluación') && <Link to="/evaluacion">Contestar evaluación</Link>}</p>
+        <p className="error" role="alert">{error} {error.includes('evaluación') && <Link to="/evaluacion">Contestar evaluación</Link>}</p>
       )}
       {res && (res.resultados.length === 0 ? <p className="nota">{res.mensaje}</p> : (
         <div className="rejilla">

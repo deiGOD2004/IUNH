@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="IUHN: evaluación orientativa de salud emocional y especialistas verificados." />
     <title>IUHN</title>
+    <script>
+      // Aplica las preferencias de accesibilidad guardadas antes de pintar (sin destellos).
+      (function () {
+        var p = {};
+        try { p = JSON.parse(localStorage.getItem('iuhn_accesibilidad')) || {}; } catch (e) { p = {}; }
+        var h = document.documentElement;
+        var oscuro = p.tema === 'oscuro' || ((!p.tema || p.tema === 'auto') && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        h.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
+        h.style.colorScheme = oscuro ? 'dark' : 'light';
+        if ([100, 115, 130, 150].indexOf(p.tamano) >= 0) h.style.fontSize = p.tamano + '%';
+        var a = { altoContraste: 'data-alto-contraste', dislexia: 'data-dislexia', reducirMovimiento: 'data-reducir-movimiento', resaltarEnlaces: 'data-resaltar-enlaces', cursorGrande: 'data-cursor-grande', modoCalma: 'data-calma' };
+        for (var k in a) if (p[k] === true) h.setAttribute(a[k], '');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

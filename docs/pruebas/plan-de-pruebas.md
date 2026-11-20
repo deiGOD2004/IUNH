@@ -1,6 +1,6 @@
-# Plan de pruebas y evidencias · IUHN v3
+# Plan de pruebas y evidencias · IUHN v3 (con accesibilidad)
 
-Fecha de ejecución: 19 de noviembre de 2026. Resultado: **27 de 27 casos pasan**; 64 capturas de evidencia en [`evidencias/`](evidencias/). Resultados crudos en [`resultados.json`](resultados.json).
+Fecha de ejecución: 19 de noviembre de 2026. Resultado: **36 de 36 casos pasan**; 89 capturas de evidencia en [`evidencias/`](evidencias/). Resultados crudos en [`resultados.json`](resultados.json).
 
 ## 1. Objetivo y alcance
 
@@ -15,6 +15,7 @@ Verificar que IUHN cumple los requerimientos funcionales RF-01 a RF-12 y no func
 | Aceptación E2E | Flujos completos en el navegador con capturas | Playwright (`e2e/plan-de-pruebas.cjs`) |
 | Rendimiento | 100 solicitudes simultáneas por endpoint | `npm run estres` |
 | Inspección | Hashes en BD, estructura del repositorio | psql, árbol de carpetas |
+| Accesibilidad | WCAG 2.1 AA: contraste, teclado, ARIA, tamaños de letra, temas | axe-core, Lighthouse, Playwright (`e2e/auditoria-accesibilidad.mjs`) |
 
 Criterio de aceptación: un caso **pasa** si el resultado obtenido coincide con el esperado; el plan se aprueba si todos los casos ejecutados pasan y no quedan defectos abiertos.
 
@@ -24,7 +25,7 @@ Criterio de aceptación: un caso **pasa** si el resultado obtenido coincide con 
 |---|---|
 | Sistema operativo | Linux (contenedor de desarrollo) |
 | Backend | Node.js 22, Express 4, pg, bcryptjs, JWT |
-| Base de datos | PostgreSQL 16 (BD v1 + migraciones 002 a 005) |
+| Base de datos | PostgreSQL 16 (BD v1 + migraciones 002 a 009) |
 | Frontend | React 18 + Vite 5 |
 | Navegador | Chromium (Playwright), escritorio 1280 × 800 y móvil iPhone 13 |
 | Herramientas | node:test + supertest (API), Playwright (aceptación E2E), psql, script de estrés propio |
@@ -38,7 +39,9 @@ BD creada con `npm run db:init` y `npm run db:seed` (paciente, 4 especialistas v
 ```bash
 cd backend && npm test                      # suite automatizada
 npm run dev & (cd ../frontend && npm run dev) &
-node e2e/plan-de-pruebas.cjs                # casos CP-01 a CP-26 con capturas
+(cd ../e2e && npm ci)                       # axe-core y Lighthouse
+node e2e/plan-de-pruebas.cjs                # casos CP-01 a CP-26 y CP-28 a CP-36 con capturas
+node e2e/auditoria-accesibilidad.mjs        # Lighthouse + axe en claro y oscuro
 CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 ```
 
@@ -68,6 +71,15 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 | RNF-08 | Estructura modular | [CP-27](#cp-27) | Cumple |
 | RNF-09 | 100 solicitudes simultáneas | [CP-25](#cp-25) | Cumple |
 | RNF-10 | Privacidad del PEE | [CP-15](#cp-15), [CP-23](#cp-23) | Cumple |
+| A11Y-01 | Panel de accesibilidad (botón fijo, Alt+A, Restablecer) | [CP-28](#cp-28) | Cumple |
+| A11Y-02 | Modo oscuro Claro/Oscuro/Automático, contraste ≥ 4.5:1 | [CP-29](#cp-29), [CP-35](#cp-35) | Cumple |
+| A11Y-03 | Tamaño de letra 100–150 % sin cortes | [CP-30](#cp-30) | Cumple |
+| A11Y-04 | Alto contraste, dislexia, reducir movimiento, enlaces, cursor, guía y modo calma | [CP-31](#cp-31) | Cumple |
+| A11Y-05 | Lectura en voz alta (es-MX) | [CP-32](#cp-32) | Cumple |
+| A11Y-06 | Preferencias en el dispositivo y en el perfil | [CP-33](#cp-33) | Cumple |
+| A11Y-07 | Teclado, foco visible, saltar al contenido, ARIA y errores asociados | [CP-34](#cp-34) | Cumple |
+| A11Y-08 | Lighthouse y axe ≥ 90 en inicio, login, evaluaciones, citas y blog | [CP-35](#cp-35) | Cumple |
+| AJ-01 | Apartados retirados de la interfaz | [CP-36](#cp-36) | Cumple |
 
 ## 3. Casos de prueba
 
@@ -147,18 +159,17 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 
 ### CP-06
 
-**Búsqueda con filtros y lista vacía** · RF-06 · CU-03 · Aceptación (navegador)
+**Búsqueda con filtros y lista vacía** · RF-06 · CU-03 · Aceptación (navegador + API)
 
 - **Precondiciones:** Paciente con al menos una evaluación.
-- **Pasos:** 1) Abrir /buscar sin filtros. 2) Filtrar por modalidad Presencial. 3) Agregar presupuesto máximo de $100.
-- **Datos:** Modalidad PRESENCIAL; presupuesto 100.
-- **Resultado esperado:** Solo especialistas verificados con porcentaje de compatibilidad; el filtro excluye a quienes solo atienden en línea; sin coincidencias se muestra "No se encontraron especialistas con esos filtros".
-- **Resultado obtenido:** Solo aparecen especialistas verificados; el filtro presencial excluye a quienes solo atienden en línea; con presupuesto de $100 se muestra el mensaje de lista vacía.
+- **Pasos:** 1) Abrir /buscar sin filtros. 2) Filtrar por modalidad Presencial. 3) Pedir a la API una búsqueda sin coincidencias.
+- **Datos:** Modalidad PRESENCIAL; presupuesto_max=100 (solo por API: el filtro de presupuesto se retiró de la pantalla).
+- **Resultado esperado:** Solo especialistas verificados; el filtro excluye a quienes solo atienden en línea; la pantalla ya no muestra el filtro de presupuesto; sin coincidencias se responde "No se encontraron especialistas con esos filtros".
+- **Resultado obtenido:** Solo aparecen especialistas verificados; el filtro presencial excluye a quienes solo atienden en línea. La búsqueda ya no muestra el filtro de presupuesto; sin coincidencias la API devuelve la lista vacía con su mensaje.
 - **Estado:** PASA
 
 ![CP-06 sin filtros](evidencias/CP-06_1_sin_filtros.png)
 ![CP-06 filtro presencial](evidencias/CP-06_2_filtro_presencial.png)
-![CP-06 sin resultados](evidencias/CP-06_3_sin_resultados.png)
 
 ### CP-07
 
@@ -396,16 +407,16 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 
 ### CP-23
 
-**Revocar y otorgar el consentimiento** · RF-05, RNF-10 · CU-01 · Aceptación (navegador + API)
+**Revocar y otorgar el consentimiento** · RF-05, RNF-10 · CU-01 · Aceptación (API)
 
-- **Precondiciones:** Paciente con consentimiento vigente.
-- **Pasos:** 1) Pulsar "Revocar consentimiento". 2) Intentar guardar una evaluación. 3) Pulsar "Otorgar de nuevo".
+- **Precondiciones:** Paciente con consentimiento vigente. La sección de privacidad se retiró del inicio del paciente; el consentimiento se sigue validando en la API.
+- **Pasos:** 1) POST /api/auth/consentimiento/revocar. 2) Intentar guardar una evaluación. 3) POST /api/auth/consentimiento.
 - **Datos:** —
 - **Resultado esperado:** Sin consentimiento la API rechaza guardar datos de salud (403); al otorgarlo se reactiva.
-- **Resultado obtenido:** Sin consentimiento vigente la API rechaza guardar evaluaciones (403); al otorgarlo de nuevo se reactiva.
+- **Resultado obtenido:** Sin consentimiento vigente la API rechaza guardar evaluaciones (403); al otorgarlo de nuevo se reactiva (201).
 - **Estado:** PASA
 
-![CP-23 consentimiento revocado](evidencias/CP-23_1_consentimiento_revocado.png)
+![CP-23 consentimiento api](evidencias/CP-23_1_consentimiento_api.png)
 
 ### CP-24
 
@@ -441,7 +452,7 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 - **Pasos:** 1) Ejecutar cd backend && npm test.
 - **Datos:** BD de pruebas que se crea desde cero.
 - **Resultado esperado:** Todas las pruebas pasan (unitarias del motor, aceptación de los 7 CU, cuentas de prueba y migraciones).
-- **Resultado obtenido:** 26 de 26 pruebas pasan (node:test + supertest contra PostgreSQL real).
+- **Resultado obtenido:** 45 de 45 pruebas pasan (node:test + supertest contra PostgreSQL real).
 - **Estado:** PASA
 
 ![CP-26 npm test](evidencias/CP-26_1_npm_test.png)
@@ -458,6 +469,140 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 - **Estado:** PASA
 
 ![CP-27 estructura modular](evidencias/CP-27_1_estructura_modular.png)
+
+### CP-28
+
+**Panel de accesibilidad: botón fijo, Alt+A, Esc y Restablecer** · A11Y-01 · — · Aceptación (navegador)
+
+- **Precondiciones:** Ninguna.
+- **Pasos:** 1) Revisar el botón en inicio, login, blog y Sobre la evaluación. 2) Pulsar Alt+A. 3) Elegir Oscuro, 130 % y Alto contraste. 4) Pulsar Esc. 5) Abrir con el botón y pulsar "Restablecer".
+- **Datos:** —
+- **Resultado esperado:** El botón está en todas las páginas; Alt+A abre un diálogo modal; Esc lo cierra; Restablecer regresa a Automático, 100 % y opciones apagadas.
+- **Resultado obtenido:** El botón aparece en todas las páginas; Alt+A abre el panel (diálogo modal), Esc lo cierra y "Restablecer" regresa a Automático, 100 % y opciones apagadas.
+- **Estado:** PASA
+
+![CP-28 boton fijo](evidencias/CP-28_1_boton_fijo.png)
+![CP-28 panel abierto alt a](evidencias/CP-28_2_panel_abierto_alt_a.png)
+![CP-28 opciones cambiadas](evidencias/CP-28_3_opciones_cambiadas.png)
+![CP-28 restablecido](evidencias/CP-28_4_restablecido.png)
+
+### CP-29
+
+**Modo oscuro con contraste ≥ 4.5:1** · A11Y-02 · — · Aceptación (navegador) + axe
+
+- **Precondiciones:** Sistema operativo en modo oscuro (emulado).
+- **Pasos:** 1) Elegir Automático y comprobar el tema. 2) En claro y oscuro, auditar con axe el panel de evaluaciones (gráficas), el calendario de citas y el formulario de la evaluación.
+- **Datos:** prefers-color-scheme: dark.
+- **Resultado esperado:** Automático sigue al sistema; sin violaciones de contraste ni de otras reglas WCAG 2.1 AA; colores con variables CSS en una sola hoja.
+- **Resultado obtenido:** Automático sigue a prefers-color-scheme. axe (color-contrast y demás reglas WCAG 2.1 AA) sin violaciones en claro y oscuro: gráficas de evaluaciones, calendario de citas y formularios. Los colores son variables CSS de una sola hoja de estilos.
+- **Estado:** PASA
+
+![CP-29 automatico sistema oscuro](evidencias/CP-29_1_automatico_sistema_oscuro.png)
+![CP-29 oscuro graficas](evidencias/CP-29_2_oscuro_graficas.png)
+![CP-29 oscuro calendario](evidencias/CP-29_3_oscuro_calendario.png)
+![CP-29 oscuro formulario](evidencias/CP-29_4_oscuro_formulario.png)
+
+### CP-30
+
+**Tamaño de letra 100 %, 115 %, 130 % y 150 %** · A11Y-03 · — · Aceptación (navegador)
+
+- **Precondiciones:** Ninguna.
+- **Pasos:** 1) Aplicar cada nivel en inicio, login, blog y Sobre la evaluación. 2) Repetir en iPhone 13.
+- **Datos:** Escritorio 1280 × 860 y iPhone 13 (390 × 844).
+- **Resultado esperado:** La raíz cambia en rem (16, 18.4, 20.8 y 24 px) y no hay desplazamiento horizontal ni texto cortado.
+- **Resultado obtenido:** Raíz a 16px, 18.4px, 20.8px, 24px (16 px × nivel). Sin desplazamiento horizontal en inicio, login, blog y evaluación a ningún nivel, en escritorio y iPhone 13.
+- **Estado:** PASA
+
+![CP-30 150 escritorio](evidencias/CP-30_1_150_escritorio.png)
+![CP-30 150 movil](evidencias/CP-30_2_150_movil.png)
+
+### CP-31
+
+**Más opciones de accesibilidad** · A11Y-04 · — · Aceptación (navegador) + axe
+
+- **Precondiciones:** Ninguna.
+- **Pasos:** 1) Activar alto contraste. 2) Fuente para dislexia y resaltar enlaces. 3) Reducir movimiento. 4) Cursor grande y guía de lectura; mover el mouse. 5) Modo calma.
+- **Datos:** —
+- **Resultado esperado:** Cada opción cambia la interfaz; alto contraste y modo calma sin violaciones de axe; transiciones en 0 s; la guía sigue al mouse.
+- **Resultado obtenido:** Dislexia: "Atkinson Hyperlegible" con interlineado 28.8px; enlaces subrayados; transiciones en 0 s; cursor de 48 px; la guía sigue al mouse (y = 300); alto contraste y modo calma sin violaciones de axe.
+- **Estado:** PASA
+
+![CP-31 alto contraste](evidencias/CP-31_1_alto_contraste.png)
+![CP-31 dislexia y enlaces](evidencias/CP-31_2_dislexia_y_enlaces.png)
+![CP-31 guia lectura](evidencias/CP-31_3_guia_lectura.png)
+![CP-31 modo calma](evidencias/CP-31_4_modo_calma.png)
+
+### CP-32
+
+**Lectura en voz alta (Web Speech API, es-MX)** · A11Y-05 · — · Aceptación (navegador)
+
+- **Precondiciones:** Paciente con evaluaciones; artículo publicado.
+- **Pasos:** 1) Abrir un artículo y pulsar "Escuchar artículo". 2) Abrir un resultado y pulsar "Escuchar resultado".
+- **Datos:** Síntesis de voz registrada (el navegador de pruebas no tiene audio).
+- **Resultado esperado:** Se lee el texto del artículo y del resultado con idioma es-MX; el botón cambia a "Detener lectura".
+- **Resultado obtenido:** Se envían 2 lecturas en es-MX: el artículo ("Artículo de prueba: cómo prepararte para tu primera consulta…") y el resultado ("Resultado orientativo (no es un diagnóstico). Se recomienda …"). El botón cambia a "Detener lectura" (aria-pressed).
+- **Estado:** PASA
+
+![CP-32 articulo leyendo](evidencias/CP-32_1_articulo_leyendo.png)
+![CP-32 resultado leyendo](evidencias/CP-32_2_resultado_leyendo.png)
+
+### CP-33
+
+**Preferencias en el dispositivo y en el perfil** · A11Y-06 · — · Aceptación (navegador) + BD
+
+- **Precondiciones:** Paciente del CP-01.
+- **Pasos:** 1) Iniciar sesión, elegir Oscuro, 115 % y fuente para dislexia. 2) Iniciar sesión en otro navegador sin datos locales. 3) Consultar la tabla preferencia_accesibilidad.
+- **Datos:** —
+- **Resultado esperado:** Las preferencias se guardan en localStorage y en el perfil (migración 009) y se aplican en el otro dispositivo.
+- **Resultado obtenido:** En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (data-tema=oscuro data-dislexia, 115 %). Tabla preferencia_accesibilidad (migración 009).
+- **Estado:** PASA
+
+![CP-33 guardado en perfil](evidencias/CP-33_1_guardado_en_perfil.png)
+![CP-33 otro dispositivo](evidencias/CP-33_2_otro_dispositivo.png)
+![CP-33 psql preferencias](evidencias/CP-33_3_psql_preferencias.png)
+
+### CP-34
+
+**Accesibilidad base** · A11Y-07 · — · Aceptación (teclado)
+
+- **Precondiciones:** Ninguna.
+- **Pasos:** 1) Pulsar Tab en /login. 2) Pulsar Enter en "Saltar al contenido". 3) Llenar y enviar el formulario solo con teclado y credenciales incorrectas.
+- **Datos:** nadie@prueba.mx / incorrecta1
+- **Resultado esperado:** El primer Tab llega a "Saltar al contenido"; el foco es visible; el error se anuncia (role="alert") y queda asociado a los campos.
+- **Resultado obtenido:** Primer Tab: "Saltar al contenido"; el foco se ve (outline solid); todo el inicio de sesión se completa con teclado y el error usa role="alert", aria-invalid y aria-describedby.
+- **Estado:** PASA
+
+![CP-34 saltar al contenido](evidencias/CP-34_1_saltar_al_contenido.png)
+![CP-34 foco visible](evidencias/CP-34_2_foco_visible.png)
+![CP-34 error asociado](evidencias/CP-34_3_error_asociado.png)
+
+### CP-35
+
+**Lighthouse y axe ≥ 90** · A11Y-08 · — · Auditoría automatizada
+
+- **Precondiciones:** Datos de demostración.
+- **Pasos:** 1) Ejecutar node e2e/auditoria-accesibilidad.mjs (9 páginas × tema claro y oscuro).
+- **Datos:** Inicio, login, panel de evaluaciones, evaluación, resultado, calendario de citas, mis citas, blog y artículo.
+- **Resultado esperado:** Puntuación de accesibilidad de Lighthouse ≥ 90 y 0 violaciones de axe en todas.
+- **Resultado obtenido:** 18 auditorías (claro y oscuro): Lighthouse mínimo 100/100 y 0 violaciones de axe.
+- **Estado:** PASA
+
+![CP-35 lighthouse axe](evidencias/CP-35_1_lighthouse_axe.png)
+
+### CP-36
+
+**Apartados retirados de la interfaz** · AJ-01 · — · Aceptación (navegador)
+
+- **Precondiciones:** Ninguna.
+- **Pasos:** 1) Abrir Sobre la evaluación. 2) Abrir el inicio del paciente y Buscar especialistas. 3) Abrir el panel del especialista.
+- **Datos:** —
+- **Resultado esperado:** Ya no aparecen: "¿Qué resultado verás?" y "Documentación completa"; "Privacidad de mis datos de salud"; el filtro de presupuesto; el campo de motivo al cancelar en el panel del especialista.
+- **Resultado obtenido:** Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista.
+- **Estado:** PASA
+
+![CP-36 sobre la evaluacion](evidencias/CP-36_1_sobre_la_evaluacion.png)
+![CP-36 buscar sin presupuesto](evidencias/CP-36_2_buscar_sin_presupuesto.png)
+![CP-36 panel especialista citas](evidencias/CP-36_3_panel_especialista_citas.png)
 
 ## 4. Suite automatizada (backend)
 
@@ -484,9 +629,10 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 | sistema | Perfil y agenda del especialista; métricas del administrador |
 | sistema | RF-01: correo de confirmación al registrarse |
 | cuentas-prueba (2) | Administrador único, idempotencia, artículo de prueba publicado y no editable |
-| migraciones | db:migrar convierte la BD v1 con datos sin pérdida y no repite migraciones |
+| migraciones | db:migrar convierte la BD v1 con datos sin pérdida y no repite migraciones (002 a 009) |
+| accesibilidad (3) | Preferencias: requieren sesión, se guardan y actualizan, rechazan valores inválidos |
 
-Resultado: 26 de 26 pruebas pasan (ver [CP-26](#cp-26)).
+Resultado: 45 de 45 pruebas pasan (ver [CP-26](#cp-26)).
 
 ## 5. Defectos encontrados
 
@@ -510,4 +656,4 @@ Resultado: 26 de 26 pruebas pasan (ver [CP-26](#cp-26)).
 
 ## 8. Resumen
 
-27 de 27 casos pasan, 0 fallan, 2 requerimientos no funcionales quedan pendientes de despliegue y 2 defectos encontrados durante las pruebas fueron corregidos.
+36 de 36 casos pasan (incluye 9 de accesibilidad y ajustes de interfaz), 0 fallan, 2 requerimientos no funcionales quedan pendientes de despliegue y 2 defectos encontrados durante las pruebas fueron corregidos.

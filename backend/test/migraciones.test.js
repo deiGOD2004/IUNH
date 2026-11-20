@@ -10,7 +10,7 @@ const { archivos } = require('../src/scripts/migraciones');
 
 after(() => pool.end());
 
-test('db:migrar aplica 002-008 sobre la BD v1 con datos, una sola vez y sin perder filas', async () => {
+test('db:migrar aplica 002-009 sobre la BD v1 con datos, una sola vez y sin perder filas', async () => {
   const v1 = fs.readFileSync(path.join(__dirname, '../../db/version1/schema_v1.sql'), 'utf8');
   await pool.query('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;');
   await pool.query(v1);
@@ -48,6 +48,9 @@ test('db:migrar aplica 002-008 sobre la BD v1 con datos, una sola vez y sin perd
   const { rows: cols } = await pool.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'recomendacion'");
   assert.ok(!cols.some((c) => c.column_name === 'compatibilidad_pct'), '007 quita el porcentaje');
   assert.equal((await pool.query('SELECT posicion FROM recomendacion')).rows[0].posicion, 1, 'la recomendación conserva su posición');
+
+  const { rows: pa } = await pool.query("SELECT to_regclass('preferencia_accesibilidad') AS t");
+  assert.equal(pa[0].t, 'preferencia_accesibilidad', '009 crea la tabla de preferencias de accesibilidad');
 
   const otra = execFileSync('node', [path.join(__dirname, '../src/scripts/migrar.js')], { env: process.env, encoding: 'utf8' });
   assert.match(otra, /No hay migraciones pendientes/);

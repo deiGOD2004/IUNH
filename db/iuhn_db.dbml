@@ -200,3 +200,10 @@ Table notificacion {
     (usuario_id, leida)
   }
 }
+
+// Migración 009: preferencias de accesibilidad (una fila por usuario, JSON validado por la API).
+Table preferencia_accesibilidad {
+  usuario_id integer [pk, ref: - usuario.id]
+  preferencias jsonb [not null, default: '{}']
+  fecha_actualizacion timestamp [not null, default: `now()`]
+}

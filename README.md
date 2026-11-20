@@ -36,6 +36,7 @@ IUHN es una plataforma web que orienta a cada persona hacia psicólogos con céd
 - [Modelo de datos](#modelo-de-datos)
 - [Decisiones de ingeniería](#decisiones-de-ingeniería)
 - [Seguridad, privacidad y ética](#seguridad-privacidad-y-ética)
+- [Accesibilidad](#accesibilidad)
 - [Calidad](#calidad)
 - [Diagramas](#diagramas)
 - [Metodología](#metodología)
@@ -149,7 +150,7 @@ El paciente ve los horarios libres en la zona horaria del especialista y reserva
 - Pasa de no saber a quién acudir a tener una lista corta y ordenada en unos minutos.
 - Solo ve profesionales con cédula verificada.
 - Entiende por qué se le recomienda a cada especialista.
-- Puede filtrar por presupuesto y encontrar opciones con tarifa social.
+- Puede indicar un presupuesto en la evaluación y encontrar opciones con tarifa social.
 - Recibe ayuda inmediata si su respuesta indica riesgo.
 - Controla sus datos: solo él y el especialista que elija pueden ver sus respuestas.
 
@@ -419,6 +420,7 @@ flowchart LR
 | `PATCH /api/reportes/admin/:id` · `PATCH /api/reportes/admin/usuarios/:id/reactivar` | Administrador | CU-07 |
 | `GET /api/auth/consentimiento` · `POST /api/auth/consentimiento` · `POST /api/auth/consentimiento/revocar` | Paciente | CU-01 |
 | `GET /api/admin/metricas` | Administrador | Metas del piloto |
+| `GET/PUT /api/accesibilidad` | Con sesión | Preferencias de accesibilidad del usuario (migración 009) |
 
 Errores en JSON `{ "error": "..." }` con códigos 400, 401, 403, 404 y 409. Las violaciones de restricciones de PostgreSQL se traducen a 400 o 409 sin exponer detalles internos.
 
@@ -525,6 +527,19 @@ sequenceDiagram
 - **Sin diagnósticos:** la interfaz siempre muestra "resultado orientativo (no es un diagnóstico)". La interpretación clínica corresponde al especialista que el paciente elija.
 - **Marco legal:** las respuestas son datos personales sensibles de salud. El diseño sigue la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (2025): aviso de privacidad antes del registro, consentimiento expreso y acceso restringido.
 - **Piloto:** los participantes firman consentimiento informado y sus datos se anonimizan para el análisis.
+
+## Accesibilidad
+
+IUHN cumple WCAG 2.1 nivel AA. Un botón fijo en todas las páginas (o **Alt + A**) abre el panel de accesibilidad:
+
+- **Tema:** Claro, Oscuro o Automático (`prefers-color-scheme`). Los colores son variables CSS en una sola hoja; el contraste del texto es de al menos 4.5:1 en todos los temas.
+- **Tamaño de letra:** 100 %, 115 %, 130 % y 150 % sobre el elemento raíz (rem), sin cortes ni desplazamiento horizontal, también en móvil.
+- **Más opciones:** alto contraste, fuente para dislexia (Atkinson Hyperlegible) con interlineado amplio, reducir movimiento (y respeto a `prefers-reduced-motion`), resaltar enlaces, cursor grande, guía de lectura y modo calma.
+- **Lectura en voz alta** (Web Speech API, es-MX) en los artículos del blog y en los resultados de las evaluaciones.
+- **Preferencias:** se guardan en `localStorage` y, con sesión, en el perfil (tabla `preferencia_accesibilidad`), así se aplican en cualquier dispositivo. "Restablecer" vuelve a los valores por defecto.
+- **Base:** navegación completa con teclado, foco visible, enlace "Saltar al contenido", formularios con `label`, errores con `role="alert"` y `aria-describedby`, y ARIA en gráficas y calendario.
+
+Verificación: Lighthouse 100 y 0 violaciones de axe en inicio, login, evaluaciones, citas y blog, en tema claro y oscuro (`node e2e/auditoria-accesibilidad.mjs`, casos CP-28 a CP-35 del [plan de pruebas](docs/pruebas/plan-de-pruebas.md)).
 
 ## Calidad
 

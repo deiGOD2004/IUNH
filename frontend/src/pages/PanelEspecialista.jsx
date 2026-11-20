@@ -27,7 +27,6 @@ export default function PanelEspecialista() {
   const [citas, setCitas] = useState([]);
   const [sol, setSol] = useState({ metodo: 'CODIGO_QR', documento_url: '' });
   const [h, setH] = useState({ inicio: '', duracion: 60 });
-  const [motivos, setMotivos] = useState({});
   const [msg, setMsg] = useState('');
   const [ok, setOk] = useState('');
   const [qrNota, setQrNota] = useState('');
@@ -65,8 +64,8 @@ export default function PanelEspecialista() {
   return (
     <section>
       <h2>Panel del especialista</h2>
-      {msg && <p className="error">{msg}</p>}
-      {ok && <p className="exito">{ok}</p>}
+      {msg && <p className="error" role="alert">{msg}</p>}
+      {ok && <p className="exito" role="status">{ok}</p>}
 
       <div className="tarjeta perfil">
         <Avatar nombre={perfil.nombre} foto={perfil.foto_url} tam={88} />
@@ -74,6 +73,7 @@ export default function PanelEspecialista() {
           <h3>{perfil.nombre} <Prueba si={perfil.cuenta_prueba} /></h3>
           <p>{MODALIDAD[perfil.modalidad]} · ${Number(perfil.tarifa)} MXN {perfil.tarifa_social && <span className="etiqueta">Tarifa social</span>}</p>
           <form className="fila" onSubmit={subirFoto}>
+            <label className="solo-lector" htmlFor="foto">Foto de perfil</label>
             <input id="foto" type="file" accept="image/jpeg,image/png" />
             <button className="boton secundario">Subir foto</button>
           </form>
@@ -112,7 +112,7 @@ export default function PanelEspecialista() {
           </form>
         )}
         {pendiente && <p className="nota">Tu solicitud está en revisión. {ultima?.observaciones}</p>}
-        {ultima?.estado === 'RECHAZADO' && <p className="error">Rechazada: {ultima.observaciones}</p>}
+        {ultima?.estado === 'RECHAZADO' && <p className="error" role="alert">Rechazada: {ultima.observaciones}</p>}
       </div>
 
       <div className="tarjeta">
@@ -122,8 +122,8 @@ export default function PanelEspecialista() {
           const fin = new Date(inicio.getTime() + h.duracion * 60000);
           return llamar('/especialistas/yo/horarios', { method: 'POST', body: { inicio: inicio.toISOString(), fin: fin.toISOString() } });
         }, 'Horario agregado.')}>
-          <input type="datetime-local" required value={h.inicio} onChange={(e) => setH({ ...h, inicio: e.target.value })} />
-          <select value={h.duracion} onChange={(e) => setH({ ...h, duracion: Number(e.target.value) })}><option value={50}>50 min</option><option value={60}>60 min</option></select>
+          <input type="datetime-local" aria-label="Fecha y hora de inicio" required value={h.inicio} onChange={(e) => setH({ ...h, inicio: e.target.value })} />
+          <select aria-label="Duración" value={h.duracion} onChange={(e) => setH({ ...h, duracion: Number(e.target.value) })}><option value={50}>50 min</option><option value={60}>60 min</option></select>
           <button className="boton">Agregar horario</button>
         </form>
         <p className="nota">{perfil.horarios.filter((x) => x.estado === 'LIBRE').length} horarios libres · {perfil.horarios.filter((x) => x.estado === 'RESERVADO').length} reservados</p>
@@ -131,7 +131,7 @@ export default function PanelEspecialista() {
           {perfil.horarios.slice(0, 12).map((x) => (
             <div key={x.id} className={`horario ${x.estado}`}>
               {fecha(x.inicio, perfil.zona_horaria)}
-              {x.estado === 'LIBRE' ? <button className="enlace" aria-label="Quitar horario" onClick={intentar(() => llamar(`/especialistas/yo/horarios/${x.id}`, { method: 'DELETE' }), 'Horario retirado.')}>Quitar</button> : <small> · reservado</small>}
+              {x.estado === 'LIBRE' ? <button className="enlace" aria-label={`Quitar horario del ${fecha(x.inicio, perfil.zona_horaria)}`} onClick={intentar(() => llamar(`/especialistas/yo/horarios/${x.id}`, { method: 'DELETE' }), 'Horario retirado.')}>Quitar</button> : <small> · reservado</small>}
             </div>
           ))}
         </div>
@@ -150,10 +150,7 @@ export default function PanelEspecialista() {
                 {c.estado === 'CONFIRMADA' && new Date(c.inicio) < new Date() && <button className="boton secundario" onClick={intentar(() => llamar(`/citas/${c.id}/completar`, { method: 'PATCH' }), 'Cita completada.')}>Completada</button>}
                 {c.estado === 'CONFIRMADA' && <button className="enlace" onClick={() => descargar(`/citas/${c.id}/ics`, token, `cita-iuhn-${c.id}.ics`)}>.ics</button>}
                 {c.puede_cancelar && (
-                  <span className="fila">
-                    <input placeholder="Motivo (opcional)" value={motivos[c.id] || ''} onChange={(e) => setMotivos({ ...motivos, [c.id]: e.target.value })} />
-                    <button className="enlace" onClick={intentar(() => llamar(`/citas/${c.id}/cancelar`, { method: 'PATCH', body: { motivo: motivos[c.id] || '' } }), 'Cita cancelada; se avisó al paciente.')}>Cancelar</button>
-                  </span>
+                  <button className="enlace" onClick={intentar(() => llamar(`/citas/${c.id}/cancelar`, { method: 'PATCH', body: { motivo: '' } }), 'Cita cancelada; se avisó al paciente.')}>Cancelar</button>
                 )}
                 {!c.proxima && <Reportar usuarioId={c.paciente_id} nombre={c.paciente} />}
               </td>

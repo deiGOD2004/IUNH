@@ -12,7 +12,7 @@ export default function Blog() {
     <section>
       <h2>Blog de salud emocional</h2>
       <p className="nota">Artículos escritos por especialistas verificados y revisados antes de publicarse.</p>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {!articulos ? <p>Cargando…</p> : articulos.length === 0 ? <p className="nota">Aún no hay artículos publicados.</p> : (
         <div className="rejilla">
           {articulos.map((a) => (

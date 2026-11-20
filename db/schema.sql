@@ -195,6 +195,12 @@ CREATE TABLE "notificacion" (
 
 CREATE INDEX "notificacion_usuario_leida_idx" ON "notificacion" ("usuario_id", "leida");
 
+CREATE TABLE "preferencia_accesibilidad" (
+  "usuario_id" integer PRIMARY KEY,
+  "preferencias" jsonb NOT NULL DEFAULT '{}'::jsonb,
+  "fecha_actualizacion" timestamp NOT NULL DEFAULT now()
+);
+
 ALTER TABLE "paciente" ADD FOREIGN KEY ("usuario_id") REFERENCES "usuario" ("id");
 
 ALTER TABLE "especialista" ADD FOREIGN KEY ("usuario_id") REFERENCES "usuario" ("id");
@@ -236,6 +242,8 @@ ALTER TABLE "articulo" ADD FOREIGN KEY ("autor_id") REFERENCES "especialista" ("
 ALTER TABLE "notificacion" ADD FOREIGN KEY ("usuario_id") REFERENCES "usuario" ("id");
 
 ALTER TABLE "notificacion" ADD FOREIGN KEY ("cita_id") REFERENCES "cita" ("id");
+
+ALTER TABLE "preferencia_accesibilidad" ADD FOREIGN KEY ("usuario_id") REFERENCES "usuario" ("id") ON DELETE CASCADE;
 
 
 -- Datos de catálogo

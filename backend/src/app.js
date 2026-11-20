@@ -23,6 +23,7 @@ app.use('/api/articulos', require('./routes/articulos'));
 app.use('/api/notificaciones', require('./routes/notificaciones'));
 app.use('/api/reportes', require('./routes/reportes'));
 app.use('/api/admin', require('./routes/admin'));
+app.use('/api/accesibilidad', require('./routes/accesibilidad'));
 
 // En producción el mismo servicio entrega el frontend compilado (frontend/dist),
 // así la app y la API comparten dominio y no hace falta CORS.

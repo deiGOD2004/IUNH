@@ -47,7 +47,7 @@ export default function Reservar() {
     } catch (err) { setError(err.message); setElegido(null); cargar(); }
   };
 
-  if (!horarios || !semana) return <section className="tarjeta">{error ? <p className="error">{error}</p> : <p>Cargando…</p>}</section>;
+  if (!horarios || !semana) return <section className="tarjeta">{error ? <p className="error" role="alert">{error}</p> : <p>Cargando…</p>}</section>;
   const dias = DIAS.map((_, i) => sumarDias(semana, i));
   const enSemana = celdas.filter((c) => c.dia >= dias[0] && c.dia <= dias[6]);
   const horas = enSemana.length
@@ -74,9 +74,9 @@ export default function Reservar() {
           <button className="boton secundario" disabled={!hayDespues} onClick={() => setSemana(sumarDias(semana, 7))}>Semana siguiente →</button>
         </div>
         <p className="nota">Horarios en la zona del especialista ({tz.replace('_', ' ')}). Elige un espacio libre.</p>
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
         {!enSemana.length ? <p className="nota">No hay horarios libres esta semana.</p> : (
-          <div className="semana" role="grid" aria-label="Horarios libres de la semana">
+          <div className="semana" role="group" aria-label="Horarios libres de la semana">
             <div className="celda cabecera" />
             {dias.map((d, i) => <div key={d} className="celda cabecera">{DIAS[i]}<br /><small>{etiquetaDia(d)}</small></div>)}
             {horas.map((h) => (
@@ -87,7 +87,7 @@ export default function Reservar() {
                   return (
                     <div key={d + h} className="celda">
                       {libres.map((c) => (
-                        <button key={c.id} className={`ranura ${elegido?.id === c.id ? 'sel' : ''}`} onClick={() => setElegido(c)}>
+                        <button key={c.id} className={`ranura ${elegido?.id === c.id ? 'sel' : ''}`} aria-pressed={elegido?.id === c.id} aria-label={`${fecha(c.inicio, tz)}, libre`} onClick={() => setElegido(c)}>
                           {String(c.hora).padStart(2, '0')}:{c.min}
                         </button>
                       ))}

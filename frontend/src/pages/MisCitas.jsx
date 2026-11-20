@@ -38,7 +38,7 @@ function Tarjeta({ c, onCambio }) {
             <div className="fila"><button className="boton peligro" onClick={cancelar}>Confirmar cancelación</button><button className="boton secundario" onClick={() => setCancelando(false)}>Volver</button></div>
           </div>
         )}
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
         {!c.proxima && <Reportar usuarioId={c.especialista_id} nombre={c.especialista} />}
       </div>
     </article>
@@ -57,7 +57,7 @@ export default function MisCitas() {
   return (
     <section>
       <h2>Mis citas</h2>
-      {state?.ok && <p className="exito">Cita reservada. Queda "Por confirmar" hasta que el especialista la acepte; te avisaremos.</p>}
+      {state?.ok && <p className="exito" role="status">Cita reservada. Queda "Por confirmar" hasta que el especialista la acepte; te avisaremos.</p>}
       {citas.length === 0 ? (
         <div className="tarjeta vacio"><p>Aún no tienes citas.</p><Link className="boton" to="/buscar">Buscar especialistas</Link></div>
       ) : (

@@ -59,8 +59,8 @@ export default function PanelAdmin() {
     <section>
       <div className="fila entre"><h2>Panel de administración</h2><Link to="/admin/reportes">Reportes y anomalías →</Link></div>
       <Metricas m={metricas} />
-      {msg && <p className="error">{msg}</p>}
-      {ok && <p className="exito">{ok}</p>}
+      {msg && <p className="error" role="alert">{msg}</p>}
+      {ok && <p className="exito" role="status">{ok}</p>}
 
       <h3>Solicitudes de verificación pendientes</h3>
       {lista.length === 0 ? <p className="nota">No hay solicitudes pendientes.</p> : lista.map((s) => (
@@ -74,7 +74,7 @@ export default function PanelAdmin() {
             <>
               <button className="boton secundario" onClick={() => verificar(s)}>Volver a verificar</button>
               {chequeo[s.id] && <p className={chequeo[s.id].coincide === false ? 'error' : chequeo[s.id].coincide ? 'exito' : 'nota'}>{chequeo[s.id].detalle}</p>}
-              <input placeholder="Observaciones (obligatorias si rechazas)" value={obs[s.id] || ''} onChange={(e) => setObs({ ...obs, [s.id]: e.target.value })} />
+              <input aria-label="Observaciones (obligatorias si rechazas)" placeholder="Observaciones (obligatorias si rechazas)" value={obs[s.id] || ''} onChange={(e) => setObs({ ...obs, [s.id]: e.target.value })} />
               <div className="fila">
                 <button className="boton" onClick={resolver(s, true)}>Aprobar</button>
                 <button className="boton peligro" onClick={resolver(s, false)}>Rechazar</button>
@@ -90,7 +90,7 @@ export default function PanelAdmin() {
           <h4>{a.titulo}</h4>
           <p className="nota">{a.autor} <Prueba si={a.cuenta_prueba} /></p>
           <div className="contenido recuadro">{a.contenido}</div>
-          <input placeholder="Motivo (obligatorio si lo regresas)" value={motivo[a.id] || ''} onChange={(e) => setMotivo({ ...motivo, [a.id]: e.target.value })} />
+          <input aria-label="Motivo (obligatorio si lo regresas)" placeholder="Motivo (obligatorio si lo regresas)" value={motivo[a.id] || ''} onChange={(e) => setMotivo({ ...motivo, [a.id]: e.target.value })} />
           <div className="fila">
             <button className="boton" onClick={revisar(a, true)}>Publicar</button>
             <button className="boton peligro" onClick={revisar(a, false)}>Regresar</button>

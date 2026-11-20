@@ -19,9 +19,9 @@ export default function RegistroEspecialista() {
   return (
     <form className="tarjeta angosta" onSubmit={enviar}>
       <h2>Registro de especialista</h2>
-      <label>Nombre completo<input required value={f.nombre} onChange={set('nombre')} /></label>
-      <label>Correo<input type="email" required value={f.correo} onChange={set('correo')} /></label>
-      <label>Contraseña<input type="password" minLength={8} required value={f.contrasena} onChange={set('contrasena')} /></label>
+      <label>Nombre completo<input autoComplete="name" required value={f.nombre} onChange={set('nombre')} /></label>
+      <label>Correo<input type="email" autoComplete="email" required value={f.correo} onChange={set('correo')} /></label>
+      <label>Contraseña<input type="password" autoComplete="new-password" minLength={8} required value={f.contrasena} onChange={set('contrasena')} /></label>
       <label>Cédula profesional<input required pattern="\d{7,8}" value={f.cedula_profesional} onChange={set('cedula_profesional')} /></label>
       <label>Modalidad
         <select value={f.modalidad} onChange={set('modalidad')}>
@@ -30,7 +30,7 @@ export default function RegistroEspecialista() {
       </label>
       <label>Tarifa por sesión (MXN)<input type="number" min="0" required value={f.tarifa} onChange={set('tarifa')} /></label>
       <label className="check"><input type="checkbox" checked={f.tarifa_social} onChange={set('tarifa_social')} />Ofrezco tarifa social o pro-bono</label>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       <button className="boton">Registrarme</button>
       <p className="nota">Tu perfil será visible cuando un administrador verifique tu cédula.</p>
     </form>

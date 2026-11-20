@@ -12,7 +12,7 @@ export default function EvaluacionPaciente() {
   const [ev, setEv] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => { llamar(`/evaluaciones/${id}`).then(setEv).catch((e) => setError(e.message)); }, [id]);
-  if (error) return <section className="tarjeta"><p className="error">{error}</p><Link to="/especialista">Volver</Link></section>;
+  if (error) return <section className="tarjeta"><p className="error" role="alert">{error}</p><Link to="/especialista">Volver</Link></section>;
   if (!ev) return <p>Cargando…</p>;
   const porEscala = ev.respuestas.reduce((m, r) => ({ ...m, [r.escala]: [...(m[r.escala] || []), r] }), {});
   return (
