@@ -65,7 +65,6 @@ export default function PanelAccesibilidad() {
             <h2 id="titulo-accesibilidad">Accesibilidad</h2>
             <button type="button" className="boton secundario" onClick={cerrar}>Cerrar</button>
           </div>
-          <p className="nota">Abre este panel en cualquier página con <kbd>Alt</kbd> + <kbd>A</kbd>.</p>
 
           <fieldset className="grupo-opciones">
             <legend>Tema</legend>

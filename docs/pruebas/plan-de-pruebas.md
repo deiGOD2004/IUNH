@@ -1,6 +1,6 @@
 # Plan de pruebas y evidencias · IUHN v3 (con accesibilidad)
 
-Fecha de ejecución: 19 de noviembre de 2026. Resultado: **35 de 35 casos pasan**; 85 capturas de evidencia en [`evidencias/`](evidencias/). Resultados crudos en [`resultados.json`](resultados.json).
+Fecha de ejecución: 20 de noviembre de 2026. Resultado: **36 de 36 casos pasan**; 89 capturas de evidencia en [`evidencias/`](evidencias/). Resultados crudos en [`resultados.json`](resultados.json).
 
 ## 1. Objetivo y alcance
 
@@ -40,7 +40,7 @@ BD creada con `npm run db:init` y `npm run db:seed` (paciente, 4 especialistas v
 cd backend && npm test                      # suite automatizada
 npm run dev & (cd ../frontend && npm run dev) &
 (cd ../e2e && npm ci)                       # axe-core y Lighthouse
-node e2e/plan-de-pruebas.cjs                # casos CP-01 a CP-26 y CP-28 a CP-36 con capturas
+node e2e/plan-de-pruebas.cjs                # casos CP-01 a CP-26 y CP-28 a CP-37 con capturas
 node e2e/auditoria-accesibilidad.mjs        # Lighthouse + axe en claro y oscuro
 CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 ```
@@ -79,6 +79,7 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 | A11Y-07 | Teclado, foco visible, saltar al contenido, ARIA y errores asociados | [CP-34](#cp-34) | Cumple |
 | A11Y-08 | Lighthouse y axe ≥ 90 en inicio, login, evaluaciones, citas y blog | [CP-35](#cp-35) | Cumple |
 | AJ-01 | Apartados retirados de la interfaz | [CP-36](#cp-36) | Cumple |
+| BLOG-01 | Artículos completos del blog publicados por el Equipo editorial | [CP-37](#cp-37) | Cumple |
 
 ## 3. Casos de prueba
 
@@ -451,7 +452,7 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 - **Pasos:** 1) Ejecutar cd backend && npm test.
 - **Datos:** BD de pruebas que se crea desde cero.
 - **Resultado esperado:** Todas las pruebas pasan (unitarias del motor, aceptación de los 7 CU, cuentas de prueba y migraciones).
-- **Resultado obtenido:** 45 de 45 pruebas pasan (node:test + supertest contra PostgreSQL real).
+- **Resultado obtenido:** 47 de 47 pruebas pasan (node:test + supertest contra PostgreSQL real).
 - **Estado:** PASA
 
 ![CP-26 npm test](evidencias/CP-26_1_npm_test.png)
@@ -476,8 +477,8 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 - **Precondiciones:** Ninguna.
 - **Pasos:** 1) Revisar el botón en inicio, login, blog y Sobre la evaluación. 2) Pulsar Alt+A. 3) Elegir Oscuro y mover la barra a 130 %. 4) Pulsar Esc. 5) Abrir con el botón y pulsar "Restablecer".
 - **Datos:** —
-- **Resultado esperado:** El botón está en todas las páginas; Alt+A abre un diálogo modal; Esc lo cierra; Restablecer regresa a Automático y 100 %; el panel solo tiene modo y tamaño de letra.
-- **Resultado obtenido:** El botón aparece en todas las páginas; el panel tiene solo modo (Claro, Oscuro, Automático) y tamaño de letra; Alt+A lo abre (diálogo modal), Esc lo cierra y "Restablecer" regresa a Automático y 100 %.
+- **Resultado esperado:** El botón está en todas las páginas; Alt+A abre un diálogo modal; Esc lo cierra; Restablecer regresa a Automático y 100 %; el panel solo tiene modo y tamaño de letra y no muestra el texto "Abre este panel en cualquier página con Alt + A".
+- **Resultado obtenido:** El botón aparece en todas las páginas; el panel tiene solo modo (Claro, Oscuro, Automático) y tamaño de letra; sin el texto del atajo; Alt+A lo abre (diálogo modal), Esc lo cierra y "Restablecer" regresa a Automático y 100 %.
 - **Estado:** PASA
 
 ![CP-28 boton fijo](evidencias/CP-28_1_boton_fijo.png)
@@ -490,14 +491,14 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 **Modo oscuro con contraste ≥ 4.5:1** · A11Y-02 · — · Aceptación (navegador) + axe
 
 - **Precondiciones:** Sistema operativo en modo oscuro (emulado).
-- **Pasos:** 1) Elegir Automático y comprobar el tema. 2) En claro y oscuro, auditar con axe el panel de evaluaciones (gráficas), el calendario de citas y el formulario de la evaluación.
+- **Pasos:** 1) Elegir Automático y comprobar el tema. 2) En claro y oscuro, auditar con axe el panel de evaluaciones, el calendario de citas y el formulario de la evaluación.
 - **Datos:** prefers-color-scheme: dark.
 - **Resultado esperado:** Automático sigue al sistema; sin violaciones de contraste ni de otras reglas WCAG 2.1 AA; colores con variables CSS en una sola hoja.
-- **Resultado obtenido:** Automático sigue a prefers-color-scheme. axe (color-contrast y demás reglas WCAG 2.1 AA) sin violaciones en claro y oscuro: gráficas de evaluaciones, calendario de citas y formularios. Los colores son variables CSS de una sola hoja de estilos.
+- **Resultado obtenido:** Automático sigue a prefers-color-scheme. axe (color-contrast y demás reglas WCAG 2.1 AA) sin violaciones en claro y oscuro: panel de evaluaciones, calendario de citas y formularios. Los colores son variables CSS de una sola hoja de estilos.
 - **Estado:** PASA
 
 ![CP-29 automatico sistema oscuro](evidencias/CP-29_1_automatico_sistema_oscuro.png)
-![CP-29 oscuro graficas](evidencias/CP-29_2_oscuro_graficas.png)
+![CP-29 oscuro panel evaluaciones](evidencias/CP-29_2_oscuro_panel_evaluaciones.png)
 ![CP-29 oscuro calendario](evidencias/CP-29_3_oscuro_calendario.png)
 ![CP-29 oscuro formulario](evidencias/CP-29_4_oscuro_formulario.png)
 
@@ -577,15 +578,31 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 **Apartados retirados de la interfaz** · AJ-01 · — · Aceptación (navegador)
 
 - **Precondiciones:** Ninguna.
-- **Pasos:** 1) Abrir Sobre la evaluación. 2) Abrir el inicio del paciente y Buscar especialistas. 3) Abrir el panel del especialista.
+- **Pasos:** 1) Abrir Sobre la evaluación. 2) Abrir el inicio del paciente (Mis evaluaciones) y Buscar especialistas. 3) Abrir el panel del especialista.
 - **Datos:** —
-- **Resultado esperado:** Ya no aparecen: "¿Qué resultado verás?" y "Documentación completa"; "Privacidad de mis datos de salud"; el filtro de presupuesto; el campo de motivo al cancelar en el panel del especialista; la descarga .ics.
-- **Resultado obtenido:** Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista; sin descarga .ics en Mis citas ni en el panel del especialista.
+- **Resultado esperado:** Ya no aparecen: "¿Qué resultado verás?" y "Documentación completa"; "Privacidad de mis datos de salud"; las gráficas "Evolución de tus puntajes" y "Distribución por nivel"; el filtro de presupuesto; el campo de motivo al cancelar en el panel del especialista; la descarga .ics.
+- **Resultado obtenido:** Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" ni las gráficas de puntajes y distribución por nivel en el inicio del paciente (quedan los indicadores y la recomendación); sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista; sin descarga .ics en Mis citas ni en el panel del especialista.
 - **Estado:** PASA
 
 ![CP-36 sobre la evaluacion](evidencias/CP-36_1_sobre_la_evaluacion.png)
-![CP-36 buscar sin presupuesto](evidencias/CP-36_2_buscar_sin_presupuesto.png)
-![CP-36 panel especialista citas](evidencias/CP-36_3_panel_especialista_citas.png)
+![CP-36 inicio paciente sin graficas](evidencias/CP-36_2_inicio_paciente_sin_graficas.png)
+![CP-36 buscar sin presupuesto](evidencias/CP-36_3_buscar_sin_presupuesto.png)
+![CP-36 panel especialista citas](evidencias/CP-36_4_panel_especialista_citas.png)
+
+### CP-37
+
+**Artículos del blog del Equipo editorial** · BLOG-01 · CU-06 · Aceptación (navegador + script)
+
+- **Precondiciones:** Base de datos migrada.
+- **Pasos:** 1) Ejecutar `npm run db:articulos-blog` dos veces. 2) Abrir el blog como visitante. 3) Abrir un artículo. 4) Consultar el directorio de especialistas.
+- **Datos:** 3 artículos: "Ansiedad en el día a día: cómo reconocerla y qué puedes hacer", "Dormir mejor para cuidar tu salud emocional" y "Cómo acompañar a alguien que está pasando por un momento difícil".
+- **Resultado esperado:** Los 3 artículos se publican una sola vez con autor "Equipo editorial IUHN"; el texto completo se lee y cierra con la Línea de la Vida; el autor no aparece en el directorio ni en la búsqueda y no puede iniciar sesión.
+- **Resultado obtenido:** La primera ejecución publica los 3 artículos y la segunda responde "Ya existía" sin duplicar; el blog los muestra con autor "Equipo editorial IUHN" y cada artículo tiene texto completo, botón Escuchar y cierre con la Línea de la Vida 800 911 2000; el autor no aparece en /api/especialistas.
+- **Estado:** PASA
+
+![CP-37 script](evidencias/CP-37_1_script.png)
+![CP-37 blog](evidencias/CP-37_2_blog.png)
+![CP-37 articulo](evidencias/CP-37_3_articulo.png)
 
 ## 4. Suite automatizada (backend)
 
@@ -613,9 +630,10 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 | sistema | RF-01: correo de confirmación al registrarse |
 | cuentas-prueba (2) | Administrador único, idempotencia, artículo de prueba publicado y no editable |
 | migraciones | db:migrar convierte la BD v1 con datos sin pérdida y no repite migraciones (002 a 009) |
+| articulos-blog (2) | Artículos del Equipo editorial: publicados una vez; autor fuera del directorio y sin acceso |
 | accesibilidad (3) | Preferencias: requieren sesión, se guardan y actualizan, rechazan valores inválidos |
 
-Resultado: 45 de 45 pruebas pasan (ver [CP-26](#cp-26)).
+Resultado: 47 de 47 pruebas pasan (ver [CP-26](#cp-26)).
 
 ## 5. Defectos encontrados
 
@@ -639,4 +657,4 @@ Resultado: 45 de 45 pruebas pasan (ver [CP-26](#cp-26)).
 
 ## 8. Resumen
 
-35 de 35 casos pasan (incluye 8 de accesibilidad y ajustes de interfaz), 0 fallan, 2 requerimientos no funcionales quedan pendientes de despliegue y 2 defectos encontrados durante las pruebas fueron corregidos.
+36 de 36 casos pasan (incluye 8 de accesibilidad y ajustes de interfaz y 1 de artículos del blog), 0 fallan, 2 requerimientos no funcionales quedan pendientes de despliegue y 2 defectos encontrados durante las pruebas fueron corregidos.

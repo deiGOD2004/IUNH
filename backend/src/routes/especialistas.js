@@ -20,6 +20,7 @@ router.get('/', async (req, res, next) => {
               s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba, ${SQL_DISPONIBILIDAD}
        FROM especialista s JOIN usuario u ON u.id = s.usuario_id
        WHERE ${sqlVerificado('s.usuario_id')} AND u.estado_cuenta = 'ACTIVA'
+         AND s.cedula_profesional <> 'EDITORIAL-IUHN'
        ORDER BY u.nombre`,
     );
     res.json(rows);

@@ -24,14 +24,15 @@ const SQL_DISPONIBILIDAD = `
     WHERE h.especialista_id = s.usuario_id AND h.estado = 'LIBRE'
       AND h.inicio > now() AND h.inicio < now() + interval '14 days') AS horarios_libres`;
 
-// Especialistas candidatos: solo verificados y con cuenta activa.
+// Especialistas candidatos: solo verificados y con cuenta activa (sin la cuenta editorial del blog).
 async function consultarCandidatos(db) {
   const { rows } = await db.query(
     `SELECT s.usuario_id, u.nombre, s.modalidad, s.tarifa, s.tarifa_social, s.zona_horaria, s.foto_url,
             s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba,
             ${SQL_DISPONIBILIDAD}
      FROM especialista s JOIN usuario u ON u.id = s.usuario_id
-     WHERE ${sqlVerificado('s.usuario_id')} AND u.estado_cuenta = 'ACTIVA'`,
+     WHERE ${sqlVerificado('s.usuario_id')} AND u.estado_cuenta = 'ACTIVA'
+       AND s.cedula_profesional <> 'EDITORIAL-IUHN'`,
   );
   return rows;
 }

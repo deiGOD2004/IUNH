@@ -16,7 +16,7 @@
   <img src="docs/img/cu02_recomendaciones.png" width="760" alt="Resultado orientativo y especialistas recomendados con su próximo horario libre">
 </p>
 
-IUHN es una plataforma web que orienta a cada persona hacia psicólogos con cédula verificada. El paciente contesta una evaluación breve basada en escalas validadas en población mexicana. Con eso, la plataforma le muestra especialistas verificados ordenados por modalidad y disponibilidad, le enseña cómo evolucionan sus puntajes y le permite reservar una cita sin que nadie más pueda ocupar ese horario al mismo tiempo.
+IUHN es una plataforma web que orienta a cada persona hacia psicólogos con cédula verificada. El paciente contesta una evaluación breve basada en escalas validadas en población mexicana. Con eso, la plataforma le muestra especialistas verificados ordenados por modalidad y disponibilidad, le resume sus resultados y le permite reservar una cita sin que nadie más pueda ocupar ese horario al mismo tiempo.
 
 > IUHN orienta y conecta; no diagnostica ni sustituye la atención clínica. Si estás en crisis, llama a la **Línea de la Vida 800 911 2000** o al **911**.
 
@@ -132,9 +132,9 @@ No hay porcentaje de compatibilidad ni enfoques (migraciones 007 y 008). El orde
 ### Inicio del paciente: panel de evaluaciones
 
 - **KPI:** total de evaluaciones, último resultado, cambio contra la anterior por escala (flecha, color y número) y días desde la última (hora de Ciudad de México).
-- **Evolución:** línea de CESD-7 y GAD-7 (0–21) con sus puntos de corte, tooltip con mouse y teclado y "Ver como tabla".
-- **Distribución por nivel:** el GAD-7 con sus bandas publicadas (mínima 0–4, leve 5–9, moderada 10–14, severa 15–21; Spitzer et al., 2006). El CESD-7 solo tiene un corte validado (≥ 9): se muestra "bajo / sobre el corte", sin inventar bandas.
 - **Recomendación breve** según la última evaluación y la tendencia (cambio de 3 puntos o más; umbral de la interfaz, no clínico), botón de nueva evaluación y estado vacío.
+
+Las gráficas de evolución y de distribución por nivel se retiraron de la interfaz; el endpoint sigue devolviendo la serie y la distribución.
 
 Código: `backend/src/services/panelEvaluaciones.js` (`GET /api/evaluaciones/mias/panel`) y `frontend/src/componentes/PanelEvaluaciones.jsx`.
 
@@ -314,6 +314,7 @@ Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagra
   2. Lo envía a revisión (EN_REVISION). Solo el autor edita, borra o envía, y solo en BORRADOR (si no, 409).
   3. El administrador lo publica (PUBLICADO, `fecha_publicacion = hoy`) o lo regresa a BORRADOR con un motivo obligatorio.
   4. El autor recibe notificación y correo. El blog público muestra solo lo publicado, del más reciente al más antiguo, como texto plano.
+  5. El blog incluye 3 artículos completos del autor institucional "Equipo editorial IUHN" (`backend/src/scripts/articulosBlog.js`), que se publican al desplegar. Esa cuenta no aparece en el directorio ni en la búsqueda y no puede iniciar sesión.
 - **Código:** `backend/src/routes/articulos.js`, `backend/src/services/articulos.js`, `frontend/src/pages/Blog.jsx`, `Articulo.jsx`, `MisArticulos.jsx`, `PanelAdmin.jsx`.
 
 <img src="docs/img/cu06_blog.png" width="560" alt="Blog público">
@@ -538,7 +539,7 @@ IUHN cumple WCAG 2.1 nivel AA. Un botón fijo en todas las páginas (o **Alt + A
 - **Preferencias:** tema y tamaño se guardan en `localStorage` y, con sesión, en el perfil (tabla `preferencia_accesibilidad`), así se aplican en cualquier dispositivo. "Restablecer" vuelve a los valores por defecto.
 - **Base:** navegación completa con teclado, foco visible, enlace "Saltar al contenido", formularios con `label`, errores con `role="alert"` y `aria-describedby`, respeto a `prefers-reduced-motion` y ARIA en gráficas y calendario.
 
-Verificación: Lighthouse 100 y 0 violaciones de axe en inicio, login, evaluaciones, citas y blog, en tema claro y oscuro (`node e2e/auditoria-accesibilidad.mjs`, casos CP-28 a CP-36 del [plan de pruebas](docs/pruebas/plan-de-pruebas.md)).
+Verificación: Lighthouse 100 y 0 violaciones de axe en inicio, login, evaluaciones, citas y blog, en tema claro y oscuro (`node e2e/auditoria-accesibilidad.mjs`, casos CP-28 a CP-37 del [plan de pruebas](docs/pruebas/plan-de-pruebas.md)).
 
 ## Calidad
 
@@ -666,6 +667,7 @@ npm run db:init                 # crea el esquema (borra el anterior)
 npm run db:seed                 # datos de demostración
 npm run db:cuentas-prueba       # administrador único + especialista de prueba (variables ADMIN_* y ESPECIALISTA_PRUEBA_*)
 npm run db:articulo-prueba      # 1 artículo de prueba publicado en el blog
+npm run db:articulos-blog       # 3 artículos completos del Equipo editorial IUHN (idempotente)
 npm run dev                     # http://localhost:3000
 
 # 3. Frontend (otra terminal)

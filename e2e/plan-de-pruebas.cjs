@@ -616,6 +616,7 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await panel.getByText('Oscuro', { exact: true }).click();
     await panel.getByLabel('Tamaño de letra').fill('130');
     esperar((await p.evaluate(() => document.documentElement.style.fontSize)) === '130%', 'la barra no cambió el tamaño');
+    esperar(await panel.getByText(/Abre este panel/).count() === 0, 'sigue el texto del atajo en el panel');
     esperar(await panel.getByText('Más opciones').count() === 0, 'el panel solo debe tener modo y tamaño de letra');
     await shot(p, '3_opciones_cambiadas');
     await p.keyboard.press('Escape');
@@ -641,9 +642,9 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     const fallas = [];
     for (const tema of ['claro', 'oscuro']) {
       await p.goto(WEB + '/paciente'); await prefsEn(p, { tema });
-      await p.locator('.grafica').first().waitFor();
+      await p.locator('.kpi').first().waitFor();
       fallas.push(...(await axe(p)).map((v) => `${tema} /paciente ${v.id}`));
-      if (tema === 'oscuro') await shot(p, '2_oscuro_graficas', { completa: true });
+      if (tema === 'oscuro') await shot(p, '2_oscuro_panel_evaluaciones', { completa: true });
       const esp = (await apiJson('/especialistas/buscar', { token: tok })).body.resultados[0].especialista_id;
       await p.goto(`${WEB}/especialistas/${esp}/reservar`); await p.locator('.ranura').first().waitFor();
       fallas.push(...(await axe(p)).map((v) => `${tema} reservar ${v.id}`));
@@ -653,7 +654,7 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
       if (tema === 'oscuro') await shot(p, '4_oscuro_formulario');
     }
     esperar(fallas.length === 0, `axe: ${fallas.join(', ')}`);
-    obs.push('Automático sigue a prefers-color-scheme. axe (color-contrast y demás reglas WCAG 2.1 AA) sin violaciones en claro y oscuro: gráficas de evaluaciones, calendario de citas y formularios. Los colores son variables CSS de una sola hoja de estilos.');
+    obs.push('Automático sigue a prefers-color-scheme. axe (color-contrast y demás reglas WCAG 2.1 AA) sin violaciones en claro y oscuro: panel de evaluaciones, calendario de citas y formularios. Los colores son variables CSS de una sola hoja de estilos.');
     await p.context().close();
   });
 
@@ -771,9 +772,12 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await shot(p, '1_sobre_la_evaluacion', { completa: true });
     await entrar(p, pacienteCorreo, 'segura123'); await p.waitForURL('**/paciente');
     esperar(await p.getByText('Privacidad de mis datos de salud').count() === 0, 'sigue la privacidad en el inicio del paciente');
+    await p.locator('.kpi').first().waitFor();
+    esperar(await p.getByText('Evolución de tus puntajes').count() === 0 && await p.getByText('Distribución por nivel').count() === 0, 'siguen las gráficas en el inicio del paciente');
+    await shot(p, '2_inicio_paciente_sin_graficas', { completa: true });
     await p.goto(WEB + '/buscar'); await p.locator('.especialista').first().waitFor();
     esperar(await p.getByLabel(/Presupuesto/).count() === 0, 'sigue el presupuesto en la búsqueda');
-    await shot(p, '2_buscar_sin_presupuesto');
+    await shot(p, '3_buscar_sin_presupuesto');
     await p.context().close();
     const p2 = await nuevaPagina();
     await entrar(p2, 'laura@demo.iuhn.mx'); await p2.waitForURL('**/especialista');
@@ -781,9 +785,28 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     esperar(await p2.getByPlaceholder('Motivo (opcional)').count() === 0, 'sigue el motivo de cancelación en el panel del especialista');
     esperar(await p2.getByRole('button', { name: /\.ics/ }).count() === 0, 'sigue la descarga .ics');
     await p2.getByRole('heading', { name: 'Citas' }).scrollIntoViewIfNeeded();
-    await shot(p2, '3_panel_especialista_citas');
-    obs.push('Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista; sin descarga .ics en Mis citas ni en el panel del especialista.');
+    await shot(p2, '4_panel_especialista_citas');
+    obs.push('Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" ni las gráficas "Evolución de tus puntajes" y "Distribución por nivel" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista; sin descarga .ics en Mis citas ni en el panel del especialista.');
     await p2.context().close();
+  });
+
+  await caso('CP-37', 'Artículos del blog del Equipo editorial', async ({ shot, obs }) => {
+    const ARTICULOS = require('../backend/src/scripts/articulosBlog');
+    const s1 = correrScript('crearArticulosBlog.js');
+    const s2 = correrScript('crearArticulosBlog.js');
+    await terminal(shot, '1_script', '$ npm run db:articulos-blog (×2)', `$ npm run db:articulos-blog\n${s1}\n$ npm run db:articulos-blog   # segunda vez\n${s2}`);
+    esperar(/Ya existía/.test(s2), 'el script no es idempotente');
+    const p = await nuevaPagina();
+    await p.goto(`${WEB}/blog`);
+    for (const a of ARTICULOS) await p.getByRole('link', { name: a.titulo }).first().waitFor();
+    await shot(p, '2_blog', { completa: true });
+    await p.getByRole('link', { name: ARTICULOS[0].titulo }).first().click();
+    await p.getByRole('heading', { name: ARTICULOS[0].titulo }).waitFor();
+    await shot(p, '3_articulo', { completa: true });
+    const dir = (await apiJson('/especialistas')).body;
+    esperar(!dir.some((e) => e.nombre === 'Equipo editorial IUHN'), 'el autor editorial aparece en el directorio');
+    obs.push(`3 artículos publicados por "Equipo editorial IUHN" (${ARTICULOS.map((a) => a.contenido.split(/\s+/).length).join(', ')} palabras); el script es idempotente y el autor editorial no aparece en el directorio de especialistas.`);
+    await p.context().close();
   });
 
   // ---------- Pruebas técnicas (salidas reales de consola) ----------

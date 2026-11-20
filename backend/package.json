@@ -12,6 +12,7 @@
     "db:preparar": "node src/scripts/preparar.js",
     "db:cuentas-prueba": "node src/scripts/crearCuentasPrueba.js",
     "db:articulo-prueba": "node src/scripts/crearArticuloPrueba.js",
+    "db:articulos-blog": "node src/scripts/crearArticulosBlog.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "estres": "node src/scripts/estres.js"
   },

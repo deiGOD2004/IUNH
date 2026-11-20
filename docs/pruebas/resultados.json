@@ -9,7 +9,7 @@
       "CP-01_2_formulario_completo.png",
       "CP-01_3_cuenta_creada.png"
     ],
-    "ms": 1299
+    "ms": 1384
   },
   {
     "id": "CP-02",
@@ -20,7 +20,7 @@
       "CP-02_1_menor_de_edad.png",
       "CP-02_2_correo_duplicado.png"
     ],
-    "ms": 1080
+    "ms": 1065
   },
   {
     "id": "CP-03",
@@ -33,7 +33,7 @@
       "CP-03_3_especialista.png",
       "CP-03_4_admin.png"
     ],
-    "ms": 2083
+    "ms": 2105
   },
   {
     "id": "CP-04",
@@ -46,7 +46,7 @@
       "CP-04_3_paso3_gad7.png",
       "CP-04_4_resultado_y_recomendaciones.png"
     ],
-    "ms": 2375
+    "ms": 2398
   },
   {
     "id": "CP-05",
@@ -56,7 +56,7 @@
     "evidencias": [
       "CP-05_1_alerta_urgencia.png"
     ],
-    "ms": 1020
+    "ms": 1402
   },
   {
     "id": "CP-06",
@@ -67,7 +67,7 @@
       "CP-06_1_sin_filtros.png",
       "CP-06_2_filtro_presencial.png"
     ],
-    "ms": 1597
+    "ms": 1655
   },
   {
     "id": "CP-07",
@@ -78,7 +78,7 @@
       "CP-07_1_configurar_tarifa_social.png",
       "CP-07_2_orden_resultados.png"
     ],
-    "ms": 1392
+    "ms": 1403
   },
   {
     "id": "CP-08",
@@ -90,7 +90,7 @@
       "CP-08_2_panel_sin_verificar.png",
       "CP-08_3_solicitud_auto_coincide.png"
     ],
-    "ms": 1232
+    "ms": 1209
   },
   {
     "id": "CP-09",
@@ -100,7 +100,7 @@
     "evidencias": [
       "CP-09_1_sep_sin_respuesta.png"
     ],
-    "ms": 734
+    "ms": 764
   },
   {
     "id": "CP-10",
@@ -113,7 +113,7 @@
       "CP-10_3_panel_especialista_verificado.png",
       "CP-10_4_notificacion_verificado.png"
     ],
-    "ms": 1902
+    "ms": 1903
   },
   {
     "id": "CP-11",
@@ -125,7 +125,7 @@
       "CP-11_1_vista_semanal.png",
       "CP-11_2_semana_siguiente.png"
     ],
-    "ms": 1783
+    "ms": 1884
   },
   {
     "id": "CP-12",
@@ -138,7 +138,7 @@
       "CP-12_3_campana_especialista.png",
       "CP-12_4_notificacion_nueva_cita.png"
     ],
-    "ms": 2119
+    "ms": 2165
   },
   {
     "id": "CP-13",
@@ -150,7 +150,7 @@
       "CP-13_2_cita_confirmada_paciente.png",
       "CP-13_3_notificacion_confirmada.png"
     ],
-    "ms": 1666
+    "ms": 1806
   },
   {
     "id": "CP-14",
@@ -162,7 +162,7 @@
       "CP-14_2_cita_cancelada.png",
       "CP-14_3_notificacion_cancelacion.png"
     ],
-    "ms": 2409
+    "ms": 2454
   },
   {
     "id": "CP-15",
@@ -173,7 +173,7 @@
       "CP-15_1_especialista_con_cita.png",
       "CP-15_2_otro_especialista_403.png"
     ],
-    "ms": 1306
+    "ms": 1508
   },
   {
     "id": "CP-16",
@@ -184,7 +184,7 @@
       "CP-16_1_borrador_guardado.png",
       "CP-16_2_en_revision.png"
     ],
-    "ms": 1187
+    "ms": 1236
   },
   {
     "id": "CP-17",
@@ -195,7 +195,7 @@
       "CP-17_1_scripts.png",
       "CP-17_2_blog_etiqueta_prueba.png"
     ],
-    "ms": 1283
+    "ms": 1301
   },
   {
     "id": "CP-18",
@@ -207,7 +207,7 @@
       "CP-18_2_blog_publico_visitante.png",
       "CP-18_3_lectura_articulo.png"
     ],
-    "ms": 1529
+    "ms": 1492
   },
   {
     "id": "CP-19",
@@ -218,7 +218,7 @@
       "CP-19_1_formulario_reporte.png",
       "CP-19_2_reporte_enviado.png"
     ],
-    "ms": 1251
+    "ms": 1269
   },
   {
     "id": "CP-20",
@@ -231,7 +231,7 @@
       "CP-20_3_reporte_cerrado.png",
       "CP-20_4_login_cuenta_suspendida.png"
     ],
-    "ms": 2033
+    "ms": 2070
   },
   {
     "id": "CP-21",
@@ -241,7 +241,7 @@
     "evidencias": [
       "CP-21_1_metricas.png"
     ],
-    "ms": 690
+    "ms": 688
   },
   {
     "id": "CP-22",
@@ -253,7 +253,7 @@
       "CP-22_2_blog_movil.png",
       "CP-22_3_mis_citas_movil.png"
     ],
-    "ms": 1324
+    "ms": 1386
   },
   {
     "id": "CP-23",
@@ -263,7 +263,7 @@
     "evidencias": [
       "CP-23_1_consentimiento_api.png"
     ],
-    "ms": 455
+    "ms": 437
   },
   {
     "id": "CP-28",
@@ -276,20 +276,20 @@
       "CP-28_3_opciones_cambiadas.png",
       "CP-28_4_restablecido.png"
     ],
-    "ms": 1616
+    "ms": 1702
   },
   {
     "id": "CP-29",
     "nombre": "Modo oscuro (Claro, Oscuro y Automático) con contraste ≥ 4.5:1",
     "resultado": "PASA",
-    "observaciones": "Automático sigue a prefers-color-scheme. axe (color-contrast y demás reglas WCAG 2.1 AA) sin violaciones en claro y oscuro: gráficas de evaluaciones, calendario de citas y formularios. Los colores son variables CSS de una sola hoja de estilos.",
+    "observaciones": "Automático sigue a prefers-color-scheme. axe (color-contrast y demás reglas WCAG 2.1 AA) sin violaciones en claro y oscuro: panel de evaluaciones, calendario de citas y formularios. Los colores son variables CSS de una sola hoja de estilos.",
     "evidencias": [
       "CP-29_1_automatico_sistema_oscuro.png",
-      "CP-29_2_oscuro_graficas.png",
+      "CP-29_2_oscuro_panel_evaluaciones.png",
       "CP-29_3_oscuro_calendario.png",
       "CP-29_4_oscuro_formulario.png"
     ],
-    "ms": 6147
+    "ms": 5983
   },
   {
     "id": "CP-30",
@@ -300,7 +300,7 @@
       "CP-30_1_200_escritorio.png",
       "CP-30_2_200_movil.png"
     ],
-    "ms": 50059
+    "ms": 50304
   },
   {
     "id": "CP-32",
@@ -311,7 +311,7 @@
       "CP-32_1_articulo_leyendo.png",
       "CP-32_2_resultado_leyendo.png"
     ],
-    "ms": 957
+    "ms": 950
   },
   {
     "id": "CP-33",
@@ -323,7 +323,7 @@
       "CP-33_2_otro_dispositivo.png",
       "CP-33_3_psql_preferencias.png"
     ],
-    "ms": 2391
+    "ms": 2428
   },
   {
     "id": "CP-34",
@@ -335,7 +335,7 @@
       "CP-34_2_foco_visible.png",
       "CP-34_3_error_asociado.png"
     ],
-    "ms": 1052
+    "ms": 1061
   },
   {
     "id": "CP-35",
@@ -345,19 +345,32 @@
     "evidencias": [
       "CP-35_1_lighthouse_axe.png"
     ],
-    "ms": 110460
+    "ms": 109320
   },
   {
     "id": "CP-36",
     "nombre": "Apartados retirados de la interfaz",
     "resultado": "PASA",
-    "observaciones": "Sin \"¿Qué resultado verás?\" ni \"Documentación completa\" en Sobre la evaluación; sin \"Privacidad de mis datos de salud\" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista; sin descarga .ics en Mis citas ni en el panel del especialista.",
+    "observaciones": "Sin \"¿Qué resultado verás?\" ni \"Documentación completa\" en Sobre la evaluación; sin \"Privacidad de mis datos de salud\" ni las gráficas \"Evolución de tus puntajes\" y \"Distribución por nivel\" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista; sin descarga .ics en Mis citas ni en el panel del especialista.",
     "evidencias": [
       "CP-36_1_sobre_la_evaluacion.png",
-      "CP-36_2_buscar_sin_presupuesto.png",
-      "CP-36_3_panel_especialista_citas.png"
+      "CP-36_2_inicio_paciente_sin_graficas.png",
+      "CP-36_3_buscar_sin_presupuesto.png",
+      "CP-36_4_panel_especialista_citas.png"
     ],
-    "ms": 1685
+    "ms": 1948
+  },
+  {
+    "id": "CP-37",
+    "nombre": "Artículos del blog del Equipo editorial",
+    "resultado": "PASA",
+    "observaciones": "3 artículos publicados por \"Equipo editorial IUHN\" (513, 517, 446 palabras); el script es idempotente y el autor editorial no aparece en el directorio de especialistas.",
+    "evidencias": [
+      "CP-37_1_script.png",
+      "CP-37_2_blog.png",
+      "CP-37_3_articulo.png"
+    ],
+    "ms": 1515
   },
   {
     "id": "CP-24",
@@ -367,26 +380,26 @@
     "evidencias": [
       "CP-24_1_psql_hashes.png"
     ],
-    "ms": 412
+    "ms": 383
   },
   {
     "id": "CP-25",
     "nombre": "Concurrencia: 100 solicitudes simultáneas por endpoint con p95 < 2 s (RNF-09 y RNF-01)",
     "resultado": "PASA",
-    "observaciones": "GET /api/especialistas (directorio): p95 131 ms, 0 errores; GET /api/especialistas/buscar (motor): p95 93 ms, 0 errores; GET /api/articulos (blog): p95 50 ms, 0 errores; GET /api/evaluaciones/mias (PEE): p95 74 ms, 0 errores.",
+    "observaciones": "GET /api/especialistas (directorio): p95 112 ms, 0 errores; GET /api/especialistas/buscar (motor): p95 122 ms, 0 errores; GET /api/articulos (blog): p95 65 ms, 0 errores; GET /api/evaluaciones/mias (PEE): p95 72 ms, 0 errores.",
     "evidencias": [
       "CP-25_1_estres.png"
     ],
-    "ms": 921
+    "ms": 922
   },
   {
     "id": "CP-26",
     "nombre": "Suite de pruebas automatizadas del backend (unitarias, de aceptación y de migración)",
     "resultado": "PASA",
-    "observaciones": "45 de 45 pruebas pasan (node:test + supertest contra PostgreSQL real).",
+    "observaciones": "47 de 47 pruebas pasan (node:test + supertest contra PostgreSQL real).",
     "evidencias": [
       "CP-26_1_npm_test.png"
     ],
-    "ms": 9879
+    "ms": 10448
   }
 ]
