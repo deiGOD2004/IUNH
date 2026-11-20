@@ -127,14 +127,6 @@ export default function PanelEspecialista() {
           <button className="boton">Agregar horario</button>
         </form>
         <p className="nota">{perfil.horarios.filter((x) => x.estado === 'LIBRE').length} horarios libres · {perfil.horarios.filter((x) => x.estado === 'RESERVADO').length} reservados</p>
-        <div className="horarios">
-          {perfil.horarios.slice(0, 12).map((x) => (
-            <div key={x.id} className={`horario ${x.estado}`}>
-              {fecha(x.inicio, perfil.zona_horaria)}
-              {x.estado === 'LIBRE' ? <button className="enlace" aria-label={`Quitar horario del ${fecha(x.inicio, perfil.zona_horaria)}`} onClick={intentar(() => llamar(`/especialistas/yo/horarios/${x.id}`, { method: 'DELETE' }), 'Horario retirado.')}>Quitar</button> : <small> · reservado</small>}
-            </div>
-          ))}
-        </div>
       </div>
 
       <div className="tarjeta">
