@@ -2,9 +2,11 @@
 
 El PEE es la evaluación de 3 pasos que contesta el paciente (CU-02, RF-04 y RF-05). Combina preferencias, dos escalas de tamizaje y un ítem de riesgo.
 
+Documento completo con el fundamento y las reglas de cálculo: [metodologia_calculo_PEE.pdf](metodologia_calculo_PEE.pdf) ([docx](metodologia_calculo_PEE.docx)).
+
 ```mermaid
 flowchart TD
-    A([Paciente con consentimiento vigente]) --> P1[Paso 1 · Preferencias<br/>modalidad, enfoques, presupuesto]
+    A([Paciente con consentimiento vigente]) --> P1[Paso 1 · Preferencias<br/>modalidad y presupuesto]
     P1 --> P2[Paso 2 · CESD-7 + ítem 9 del PHQ-9]
     P2 -->|ítem 9 > 0| R[[Alerta de urgencia<br/>Línea de la Vida 800 911 2000 y 911]]
     P2 -->|ítem 9 = 0| P3[Paso 3 · GAD-7]
@@ -17,7 +19,7 @@ flowchart TD
 
 ## Paso 1 · Preferencias (dimensión económica y de atención)
 
-Modalidad (en línea o presencial), enfoques de interés y presupuesto máximo opcional. **No se califica.** No se guarda como tabla: se usa en el momento para generar las recomendaciones (tabla `recomendacion`) y luego como filtros en la búsqueda (CU-03).
+Modalidad (en línea, presencial o ambas) y presupuesto máximo opcional. **No se califica.** No se guarda como tabla: se usa en el momento para generar las recomendaciones (tabla `recomendacion`) y luego como filtros en la búsqueda (CU-03).
 
 ## Paso 2 · Estado de ánimo
 
@@ -43,6 +45,6 @@ Regla de `nivelOrientativo()` en `backend/src/services/escalas.js`:
 |---|---|
 | `evaluacion_emocional` | Paciente, fecha (UTC), `puntaje_cesd7`, `puntaje_gad7` (nulo si se interrumpió), `riesgo_detectado`, `nivel_orientativo` |
 | `respuesta` | Una fila por ítem contestado: escala (`CESD7`, `PHQ9_I9`, `GAD7`), número de ítem y valor (0 a 3). 15 filas en una evaluación completa, 8 si se interrumpió |
-| `recomendacion` | Especialistas verificados ordenados por compatibilidad con las preferencias del paso 1 |
+| `recomendacion` | Especialistas verificados ordenados con las preferencias del paso 1 (modalidad, disponibilidad, tarifa social y tarifa) |
 
 Solo el paciente y el especialista con quien tiene una cita activa pueden consultar las respuestas (RNF-10). Sin consentimiento vigente no se guarda ninguna evaluación.

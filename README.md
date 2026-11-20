@@ -581,7 +581,7 @@ Las pruebas de aceptación corren contra **PostgreSQL real**, no contra simulaci
 
 ## Diagramas
 
-Todos están en [`docs/diagramas/`](docs/diagramas/). La documentación de las escalas (CESD-7, GAD-7, ítem 9 del PHQ-9 y su relación con el PEE) está en [`docs/instrumentos/`](docs/instrumentos/).
+Todos están en [`docs/diagramas/`](docs/diagramas/). La documentación de las escalas (CESD-7, GAD-7, ítem 9 del PHQ-9 y su relación con el PEE) está en [`docs/instrumentos/`](docs/instrumentos/); el fundamento y las reglas de cálculo del PEE, en [metodologia_calculo_PEE.pdf](docs/instrumentos/metodologia_calculo_PEE.pdf).
 
 ### Diagrama de clases
 
