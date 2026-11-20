@@ -2,7 +2,7 @@
 
 El PEE es la evaluación de 3 pasos que contesta el paciente (CU-02, RF-04 y RF-05). Combina preferencias, dos escalas de tamizaje y un ítem de riesgo.
 
-Documento completo con el fundamento y las reglas de cálculo: [metodologia_calculo_PEE.pdf](metodologia_calculo_PEE.pdf) ([docx](metodologia_calculo_PEE.docx)).
+Documento completo con el fundamento y las reglas de cálculo: [metodologia_calculo_PEE.pdf](../documentos/metodologia_calculo_PEE.pdf) ([docx](../documentos/metodologia_calculo_PEE.docx)).
 
 ```mermaid
 flowchart TD
