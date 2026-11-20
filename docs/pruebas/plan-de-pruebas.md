@@ -452,7 +452,7 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 - **Pasos:** 1) Ejecutar cd backend && npm test.
 - **Datos:** BD de pruebas que se crea desde cero.
 - **Resultado esperado:** Todas las pruebas pasan (unitarias del motor, aceptación de los 7 CU, cuentas de prueba y migraciones).
-- **Resultado obtenido:** 47 de 47 pruebas pasan (node:test + supertest contra PostgreSQL real).
+- **Resultado obtenido:** 48 de 48 pruebas pasan (node:test + supertest contra PostgreSQL real).
 - **Estado:** PASA
 
 ![CP-26 npm test](evidencias/CP-26_1_npm_test.png)
@@ -631,9 +631,10 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 | cuentas-prueba (2) | Administrador único, idempotencia, artículo de prueba publicado y no editable |
 | migraciones | db:migrar convierte la BD v1 con datos sin pérdida y no repite migraciones (002 a 009) |
 | articulos-blog (2) | Artículos del Equipo editorial: publicados una vez; autor fuera del directorio y sin acceso |
+| verificacion-qr | Criterios del QR: liga oficial, número de cédula y nombre (sin dato si la página no responde) |
 | accesibilidad (3) | Preferencias: requieren sesión, se guardan y actualizan, rechazan valores inválidos |
 
-Resultado: 47 de 47 pruebas pasan (ver [CP-26](#cp-26)).
+Resultado: 48 de 48 pruebas pasan (ver [CP-26](#cp-26)).
 
 ## 5. Defectos encontrados
 

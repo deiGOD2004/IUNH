@@ -13,7 +13,7 @@
     "db:cuentas-prueba": "node src/scripts/crearCuentasPrueba.js",
     "db:articulo-prueba": "node src/scripts/crearArticuloPrueba.js",
     "db:articulos-blog": "node src/scripts/crearArticulosBlog.js",
-    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test": "SEP_LEER_QR=0 node --test --test-concurrency=1 test/*.test.js",
     "estres": "node src/scripts/estres.js"
   },
   "dependencies": {

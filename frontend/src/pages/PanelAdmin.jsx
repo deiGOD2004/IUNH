@@ -9,6 +9,21 @@ import Prueba from '../componentes/Prueba.jsx';
 
 const coincide = (s) => (s.observaciones || '').startsWith('[AUTO] Coincide');
 
+// Resultado de la comprobación automática: resumen y, si los hay, los criterios revisados.
+function Observaciones({ s }) {
+  const [resumen, criterios] = s.observaciones.split('. Criterios: ');
+  return (
+    <>
+      <p className={coincide(s) ? 'exito' : 'nota'}>{resumen}</p>
+      {criterios && (
+        <ul className="criterios">
+          {criterios.split(' · ').map((c) => <li key={c}>{c}</li>)}
+        </ul>
+      )}
+    </>
+  );
+}
+
 function Metricas({ m }) {
   if (!m) return null;
   const items = [
@@ -67,20 +82,17 @@ export default function PanelAdmin() {
         <div key={s.id} className={`tarjeta ${coincide(s) ? 'destacada' : ''}`}>
           <h4>{s.nombre} · cédula {s.cedula_profesional} <Prueba si={s.cedula_profesional === 'PRUEBA-SIN-CEDULA'} /></h4>
           <p>{s.metodo} · {fecha(s.fecha)} {s.documento_url && <a href={s.documento_url} target="_blank" rel="noreferrer">Ver documento</a>}</p>
-          {s.observaciones && <p className={coincide(s) ? 'exito' : 'nota'}>{s.observaciones}</p>}
-          {coincide(s) ? (
-            <button className="boton grande" onClick={resolver(s, true)}>Confirmar verificación</button>
-          ) : (
-            <>
-              <button className="boton secundario" onClick={() => verificar(s)}>Volver a verificar</button>
-              {chequeo[s.id] && <p className={chequeo[s.id].coincide === false ? 'error' : chequeo[s.id].coincide ? 'exito' : 'nota'}>{chequeo[s.id].detalle}</p>}
-              <input aria-label="Observaciones (obligatorias si rechazas)" placeholder="Observaciones (obligatorias si rechazas)" value={obs[s.id] || ''} onChange={(e) => setObs({ ...obs, [s.id]: e.target.value })} />
-              <div className="fila">
-                <button className="boton" onClick={resolver(s, true)}>Aprobar</button>
-                <button className="boton peligro" onClick={resolver(s, false)}>Rechazar</button>
-              </div>
-            </>
-          )}
+          {s.observaciones && <Observaciones s={s} />}
+          {!coincide(s) && <button className="boton secundario" onClick={() => verificar(s)}>Volver a verificar</button>}
+          {chequeo[s.id] && <p className={chequeo[s.id].coincide === false ? 'error' : chequeo[s.id].coincide ? 'exito' : 'nota'}>{chequeo[s.id].detalle}</p>}
+          <p className="nota">La comprobación automática orienta; la verificación solo se aplica cuando tú la confirmas.</p>
+          <input aria-label="Observaciones (obligatorias si rechazas)" placeholder="Observaciones (obligatorias si rechazas)" value={obs[s.id] || ''} onChange={(e) => setObs({ ...obs, [s.id]: e.target.value })} />
+          <div className="fila">
+            {coincide(s)
+              ? <button className="boton grande" onClick={resolver(s, true)}>Confirmar verificación</button>
+              : <button className="boton" onClick={resolver(s, true)}>Aprobar</button>}
+            <button className="boton peligro" onClick={resolver(s, false)}>Rechazar</button>
+          </div>
         </div>
       ))}
 

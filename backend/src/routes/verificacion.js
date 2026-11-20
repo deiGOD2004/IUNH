@@ -5,7 +5,7 @@ const express = require('express');
 const { query, tx, sqlVerificado } = require('../db');
 const { HttpError } = require('../errors');
 const { requireAuth, requireRol } = require('../middleware/auth');
-const { verificar, METODOS } = require('../services/verificacion');
+const { verificar, resumenCriterios, METODOS } = require('../services/verificacion');
 const { notificar } = require('../services/notificaciones');
 const { enviarCorreo } = require('../services/correo');
 
@@ -37,6 +37,7 @@ router.post('/solicitudes', requireRol('ESPECIALISTA'), async (req, res, next) =
     if (metodo !== 'MANUAL') {
       const r = await verificar({ metodo, documento_url: documentoUrl }, esp[0].cedula_profesional, esp[0].nombre);
       observaciones = `${r.observacion}. ${r.detalle}`;
+      if (r.criterios.length) observaciones += `. Criterios: ${resumenCriterios(r.criterios)}`;
       if (r.coincide === null && metodo === 'CONSULTA_SEP') observaciones += '. Pasa a revisión manual.';
     }
     const { rows } = await query(

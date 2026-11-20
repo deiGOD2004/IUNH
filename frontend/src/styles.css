@@ -277,3 +277,4 @@ img { max-width: 100%; }
 .deslizador-valor { min-width: 4.2em; text-align: right; font-weight: 700; color: var(--verde); font-variant-numeric: tabular-nums; }
 .fila select, .fila input { max-width: 100%; }
 .fila > label { min-width: 0; max-width: 100%; }
+.criterios { margin: .25rem 0 .75rem; padding-left: 1.25rem; font-size: .9rem; color: var(--gris); }

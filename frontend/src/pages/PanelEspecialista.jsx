@@ -96,18 +96,10 @@ export default function PanelEspecialista() {
         <h3>Verificación de cédula {perfil.cuenta_prueba ? '' : perfil.cedula_profesional}: <span className={`estado ${perfil.estado_verificacion}`}>{perfil.estado_verificacion}</span></h3>
         {perfil.estado_verificacion !== 'VERIFICADO' && !pendiente && (
           <form onSubmit={intentar(() => llamar('/verificacion/solicitudes', { method: 'POST', body: sol }), 'Solicitud enviada. El sistema hizo una comprobación automática; el administrador dará el último paso.')}>
-            <label>Método
-              <select value={sol.metodo} onChange={(e) => setSol({ ...sol, metodo: e.target.value })}>
-                <option value="CODIGO_QR">Código QR de la cédula electrónica</option>
-                <option value="CONSULTA_SEP">Consulta en el Registro Nacional de Profesionistas</option>
-                <option value="MANUAL">Revisión manual de documento</option>
-              </select>
-            </label>
-            {sol.metodo === 'CODIGO_QR' && (
-              <label>Imagen del QR (opcional: se lee en tu navegador)<input type="file" accept="image/*" onChange={elegirQR} /></label>
-            )}
+            <p className="nota">Sube la imagen del código QR de tu cédula electrónica o pega la liga que aparece al escanearlo. El sistema la revisa al instante y un administrador da la aprobación final.</p>
+            <label>Imagen del QR (se lee en tu navegador)<input type="file" accept="image/*" onChange={elegirQR} /></label>
             {qrNota && <p className="nota">{qrNota}</p>}
-            {sol.metodo !== 'CONSULTA_SEP' && <label>Liga al documento o liga del QR<input type="url" required value={sol.documento_url} onChange={(e) => setSol({ ...sol, documento_url: e.target.value })} /></label>}
+            <label>Liga del QR<input type="url" required value={sol.documento_url} onChange={(e) => setSol({ ...sol, documento_url: e.target.value })} /></label>
             <button className="boton">Enviar solicitud</button>
           </form>
         )}
