@@ -67,11 +67,6 @@ package "iuhn::usuarios" {
     - vigente : Boolean
     + revocar() : void
   }
-
-  class Enfoque {
-    - id : Integer
-    - nombre : String
-  }
 }
 
 package "iuhn::evaluacion" {
@@ -156,18 +151,15 @@ package "iuhn::verificacion" {
 package "iuhn::recomendacion" {
   class MotorRecomendacion <<control>> {
     + recomendar(e : EvaluacionEmocional, f : FiltroBusqueda) : Recomendacion [*]
-    - calcularAfinidad(e : EvaluacionEmocional, s : Especialista) : Float
-    - priorizarProBono(lista : Recomendacion [*]) : Recomendacion [*]
+    - ordenarPorDisponibilidad(candidatos : Especialista [*], modalidad : Modalidad [0..1]) : Especialista [*]
   }
 
   class FiltroBusqueda {
     - modalidad : Modalidad [0..1]
     - presupuestoMax : Decimal [0..1]
-    - enfoque : String [0..1]
   }
 
   class Recomendacion {
-    - porcentajeCompatibilidad : Float
     - posicion : Integer
     - fecha : DateTime
   }
@@ -293,8 +285,6 @@ ServicioNotificacion <|.. ServicioCorreo
 EvaluacionEmocional *-- "1" Preferencias : paso 1
 EvaluacionEmocional *-- "15" Respuesta : contiene
 Paciente "1" *-- "0..*" ConsentimientoDatosSalud : otorga >
-Especialista "0..*" -- "1..*" Enfoque : practica >
-Preferencias "0..*" -- "0..*" Enfoque : interés >
 Respuesta "0..*" --> "1" Escala : pertenece a >
 Especialista *-- "1" Agenda
 Agenda *-- "0..*" Horario
@@ -329,9 +319,9 @@ MotorRecomendacion ..> Recomendacion : <<create>>
 Cita ..> ServicioNotificacion : <<use>>
 
 note bottom of MotorRecomendacion
-  Ordena por afinidad clínica.
-  Presupuesto = filtro opcional.
-  {A igual compatibilidad, prioriza tarifaSocial}
+  Sin porcentaje de compatibilidad. Orden: modalidad elegida,
+  próximo horario libre, horarios libres en 14 días. Presupuesto = filtro opcional.
+  {Empate: tarifaSocial, luego tarifa más baja}
 end note
 
 note right of Cita

@@ -18,11 +18,11 @@ export default function Login() {
     } catch (err) { setError(err.message); }
   };
   return (
-    <form className="tarjeta angosta" onSubmit={enviar}>
+    <form className="tarjeta angosta" onSubmit={enviar} aria-describedby={error ? 'error-login' : undefined}>
       <h2>Iniciar sesión</h2>
-      <label>Correo<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} /></label>
-      <label>Contraseña<input type="password" required value={f.contrasena} onChange={(e) => setF({ ...f, contrasena: e.target.value })} /></label>
-      {error && <p className="error">{error}</p>}
+      <label>Correo<input type="email" autoComplete="email" required aria-invalid={Boolean(error)} aria-describedby={error ? 'error-login' : undefined} value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} /></label>
+      <label>Contraseña<input type="password" autoComplete="current-password" required aria-invalid={Boolean(error)} aria-describedby={error ? 'error-login' : undefined} value={f.contrasena} onChange={(e) => setF({ ...f, contrasena: e.target.value })} /></label>
+      {error && <p className="error" role="alert" id="error-login">{error}</p>}
       <button className="boton">Entrar</button>
       <p className="nota">¿No tienes cuenta? <Link to="/registro">Regístrate</Link></p>
     </form>

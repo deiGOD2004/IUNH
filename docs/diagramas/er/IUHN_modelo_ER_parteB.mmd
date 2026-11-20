@@ -12,6 +12,8 @@ erDiagram
     paciente ||--o{ cita : "agenda"
     especialista ||--o{ cita : "atiende"
     especialista ||--o{ articulo : "escribe"
+    usuario ||--o{ notificacion : "recibe"
+    cita |o--o{ notificacion : "origina"
     solicitud_verificacion {
         integer id PK
         integer especialista_id FK
@@ -52,5 +54,17 @@ erDiagram
         integer administrador_id FK
         text motivo
         estado_reporte_t estado
+        timestamp fecha
+        text resolucion
+        varchar sancion
+    }
+    notificacion {
+        integer id PK
+        integer usuario_id FK
+        integer cita_id FK
+        varchar tipo
+        varchar titulo
+        text mensaje
+        boolean leida
         timestamp fecha
     }

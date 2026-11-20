@@ -48,7 +48,7 @@ deactivate API
 FE --> Paciente : cuenta creada
 
 == 2. Evaluación emocional ==
-Paciente -> FE : paso 1: preferencias (modalidad, enfoques, presupuesto)
+Paciente -> FE : paso 1: preferencias (modalidad, presupuesto)
 Paciente -> FE : pasos 2 y 3: CES-D 7, ítem 9 del PHQ-9 y GAD-7
 FE -> API : POST /evaluaciones (preferencias + 15 respuestas)
 activate API
@@ -62,10 +62,10 @@ API -> DB : INSERT evaluacion_emocional
 API -> DB : INSERT respuesta x15 (evaluacion_id, escala_id, numero_item, valor)
 API -> MR : recomendar(preferencias)
 activate MR
-MR -> DB : SELECT especialista + especialista_enfoque\nWHERE EXISTS solicitud_verificacion.estado = VERIFICADO
+MR -> DB : SELECT especialista + próximo horario LIBRE + horarios libres en 14 días\nWHERE EXISTS solicitud_verificacion.estado = VERIFICADO
 DB --> MR : especialistas candidatos
-MR -> MR : filtrar por presupuesto, calcular compatibilidad_pct,\nordenar (empate: tarifa_social primero)
-MR -> DB : INSERT recomendacion x N\n(evaluacion_id, especialista_id, compatibilidad_pct, posicion, fecha)
+MR -> MR : filtrar por presupuesto, ordenar por modalidad elegida,\npróximo horario y horarios libres (empate: tarifa_social, tarifa)
+MR -> DB : INSERT recomendacion x N\n(evaluacion_id, especialista_id, posicion, fecha)
 deactivate MR
 API -> DB : COMMIT
 note right of API
@@ -86,11 +86,11 @@ deactivate API
 Paciente -> FE : ver especialistas recomendados
 FE -> API : GET /evaluaciones/{id}/recomendaciones
 activate API
-API -> DB : SELECT recomendacion + especialista + enfoque\nWHERE evaluacion_id = ? ORDER BY posicion
+API -> DB : SELECT recomendacion + especialista + disponibilidad\nWHERE evaluacion_id = ? ORDER BY posicion
 DB --> API : lista ordenada
 API --> FE : recomendaciones
 deactivate API
-FE --> Paciente : muestra especialistas con % de compatibilidad
+FE --> Paciente : muestra especialistas con su próximo horario libre
 
 == 4. Reserva de cita ==
 Paciente -> FE : elige especialista

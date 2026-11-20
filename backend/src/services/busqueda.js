@@ -6,33 +6,35 @@ const { HttpError } = require('../errors');
 const MODALIDADES = ['EN_LINEA', 'PRESENCIAL', 'AMBAS'];
 
 // Preferencias del paciente (paso 1 de la evaluación) o filtros del directorio.
-function leerPreferencias(preferencias = {}) {
-  const modalidad = preferencias.modalidad || null;
+function leerPreferencias(preferencias) {
+  const p = preferencias || {};
+  const modalidad = p.modalidad || null;
   if (modalidad && !MODALIDADES.includes(modalidad)) throw new HttpError(400, 'Modalidad inválida');
-  let crudos = preferencias.enfoques;
-  if (crudos === undefined || crudos === null || crudos === '') crudos = [];
-  if (!Array.isArray(crudos)) crudos = [crudos];
-  const enfoques = [...new Set(crudos.map(Number))];
-  if (enfoques.some((e) => !Number.isInteger(e) || e <= 0)) throw new HttpError(400, 'Enfoque inválido');
-  const p = preferencias.presupuesto_max;
-  const presupuesto = p === undefined || p === null || p === '' ? null : Number(p);
+  const crudo = p.presupuesto_max;
+  const presupuesto = crudo === undefined || crudo === null || crudo === '' ? null : Number(crudo);
   if (presupuesto !== null && !(presupuesto >= 0)) throw new HttpError(400, 'Presupuesto inválido');
-  return { modalidad, enfoques, presupuesto_max: presupuesto };
+  return { modalidad, presupuesto_max: presupuesto };
 }
 
-// Especialistas candidatos: solo verificados y con cuenta activa.
+// Disponibilidad de cada especialista: próximo horario libre y cuántos tiene en 14 días.
+const SQL_DISPONIBILIDAD = `
+  (SELECT min(h.inicio) FROM horario h
+    WHERE h.especialista_id = s.usuario_id AND h.estado = 'LIBRE' AND h.inicio > now()) AS proximo_horario,
+  (SELECT count(*)::int FROM horario h
+    WHERE h.especialista_id = s.usuario_id AND h.estado = 'LIBRE'
+      AND h.inicio > now() AND h.inicio < now() + interval '14 days') AS horarios_libres`;
+
+// Especialistas candidatos: solo verificados y con cuenta activa (sin la cuenta editorial del blog).
 async function consultarCandidatos(db) {
   const { rows } = await db.query(
-    `SELECT s.usuario_id, u.nombre, s.modalidad, s.tarifa, s.tarifa_social, s.zona_horaria,
-            COALESCE(array_agg(se.enfoque_id ORDER BY se.enfoque_id) FILTER (WHERE se.enfoque_id IS NOT NULL), '{}') AS enfoques,
-            COALESCE(array_agg(en.nombre ORDER BY en.nombre) FILTER (WHERE en.id IS NOT NULL), '{}') AS nombres_enfoques
+    `SELECT s.usuario_id, u.nombre, s.modalidad, s.tarifa, s.tarifa_social, s.zona_horaria, s.foto_url,
+            s.cedula_profesional = 'PRUEBA-SIN-CEDULA' AS cuenta_prueba,
+            ${SQL_DISPONIBILIDAD}
      FROM especialista s JOIN usuario u ON u.id = s.usuario_id
-     LEFT JOIN especialista_enfoque se ON se.especialista_id = s.usuario_id
-     LEFT JOIN enfoque en ON en.id = se.enfoque_id
      WHERE ${sqlVerificado('s.usuario_id')} AND u.estado_cuenta = 'ACTIVA'
-     GROUP BY s.usuario_id, u.id`,
+       AND s.cedula_profesional <> 'EDITORIAL-IUHN'`,
   );
   return rows;
 }
 
-module.exports = { leerPreferencias, consultarCandidatos, MODALIDADES };
+module.exports = { leerPreferencias, consultarCandidatos, MODALIDADES, SQL_DISPONIBILIDAD };

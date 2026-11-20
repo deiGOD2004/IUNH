@@ -11,8 +11,6 @@ erDiagram
     escala ||--o{ respuesta : "clasifica"
     evaluacion_emocional ||--o{ recomendacion : "genera"
     especialista ||--o{ recomendacion : "es recomendado"
-    especialista ||--o{ especialista_enfoque : "trabaja"
-    enfoque ||--o{ especialista_enfoque : "agrupa"
     especialista ||--o{ solicitud_verificacion : "solicita"
     administrador |o--o{ solicitud_verificacion : "resuelve"
     especialista ||--o{ horario : "publica"
@@ -20,6 +18,8 @@ erDiagram
     paciente ||--o{ cita : "agenda"
     especialista ||--o{ cita : "atiende"
     especialista ||--o{ articulo : "escribe"
+    usuario ||--o{ notificacion : "recibe"
+    cita |o--o{ notificacion : "origina"
 
     usuario {
         integer id PK
@@ -40,6 +40,7 @@ erDiagram
         decimal tarifa
         boolean tarifa_social
         varchar zona_horaria
+        varchar foto_url
     }
     administrador {
         integer usuario_id PK, FK
@@ -59,14 +60,8 @@ erDiagram
         text motivo
         estado_reporte_t estado
         timestamp fecha
-    }
-    enfoque {
-        integer id PK
-        varchar nombre UK
-    }
-    especialista_enfoque {
-        integer especialista_id PK, FK
-        integer enfoque_id PK, FK
+        text resolucion
+        varchar sancion
     }
     evaluacion_emocional {
         integer id PK
@@ -103,7 +98,6 @@ erDiagram
         integer id PK
         integer evaluacion_id FK
         integer especialista_id FK
-        decimal compatibilidad_pct
         integer posicion
         timestamp fecha
     }
@@ -129,4 +123,14 @@ erDiagram
         text contenido
         date fecha_publicacion
         estado_articulo_t estado
+    }
+    notificacion {
+        integer id PK
+        integer usuario_id FK
+        integer cita_id FK
+        varchar tipo
+        varchar titulo
+        text mensaje
+        boolean leida
+        timestamp fecha
     }
