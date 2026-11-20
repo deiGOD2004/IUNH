@@ -26,9 +26,9 @@ test('sin sesión no se pueden leer ni guardar preferencias', async () => {
 test('guarda, lee y actualiza las preferencias del usuario', async () => {
   const auth = { Authorization: `Bearer ${token}` };
   assert.equal((await api.get('/api/accesibilidad').set(auth)).body, null);
-  const r = await api.put('/api/accesibilidad').set(auth).send({ tema: 'oscuro', tamano: 130, dislexia: true, otra: 'x' });
+  const r = await api.put('/api/accesibilidad').set(auth).send({ tema: 'oscuro', tamano: 130, otra: 'x' });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body, { tema: 'oscuro', tamano: 130, dislexia: true });
+  assert.deepEqual(r.body, { tema: 'oscuro', tamano: 130 });
   await api.put('/api/accesibilidad').set(auth).send({ tema: 'auto', tamano: 100 });
   assert.deepEqual((await api.get('/api/accesibilidad').set(auth)).body, { tema: 'auto', tamano: 100 });
 });

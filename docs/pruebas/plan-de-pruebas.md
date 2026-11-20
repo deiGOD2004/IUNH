@@ -1,6 +1,6 @@
 # Plan de pruebas y evidencias · IUHN v3 (con accesibilidad)
 
-Fecha de ejecución: 19 de noviembre de 2026. Resultado: **36 de 36 casos pasan**; 89 capturas de evidencia en [`evidencias/`](evidencias/). Resultados crudos en [`resultados.json`](resultados.json).
+Fecha de ejecución: 19 de noviembre de 2026. Resultado: **35 de 35 casos pasan**; 85 capturas de evidencia en [`evidencias/`](evidencias/). Resultados crudos en [`resultados.json`](resultados.json).
 
 ## 1. Objetivo y alcance
 
@@ -15,7 +15,7 @@ Verificar que IUHN cumple los requerimientos funcionales RF-01 a RF-12 y no func
 | Aceptación E2E | Flujos completos en el navegador con capturas | Playwright (`e2e/plan-de-pruebas.cjs`) |
 | Rendimiento | 100 solicitudes simultáneas por endpoint | `npm run estres` |
 | Inspección | Hashes en BD, estructura del repositorio | psql, árbol de carpetas |
-| Accesibilidad | WCAG 2.1 AA: contraste, teclado, ARIA, tamaños de letra, temas | axe-core, Lighthouse, Playwright (`e2e/auditoria-accesibilidad.mjs`) |
+| Accesibilidad | WCAG 2.1 AA: contraste, teclado, ARIA, tamaño de letra y tema | axe-core, Lighthouse, Playwright (`e2e/auditoria-accesibilidad.mjs`) |
 
 Criterio de aceptación: un caso **pasa** si el resultado obtenido coincide con el esperado; el plan se aprueba si todos los casos ejecutados pasan y no quedan defectos abiertos.
 
@@ -71,10 +71,9 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 | RNF-08 | Estructura modular | [CP-27](#cp-27) | Cumple |
 | RNF-09 | 100 solicitudes simultáneas | [CP-25](#cp-25) | Cumple |
 | RNF-10 | Privacidad del PEE | [CP-15](#cp-15), [CP-23](#cp-23) | Cumple |
-| A11Y-01 | Panel de accesibilidad (botón fijo, Alt+A, Restablecer) | [CP-28](#cp-28) | Cumple |
+| A11Y-01 | Panel de accesibilidad: modo y tamaño de letra (botón fijo, Alt+A, Restablecer) | [CP-28](#cp-28) | Cumple |
 | A11Y-02 | Modo oscuro Claro/Oscuro/Automático, contraste ≥ 4.5:1 | [CP-29](#cp-29), [CP-35](#cp-35) | Cumple |
 | A11Y-03 | Tamaño de letra 100–150 % sin cortes | [CP-30](#cp-30) | Cumple |
-| A11Y-04 | Alto contraste, dislexia, reducir movimiento, enlaces, cursor, guía y modo calma | [CP-31](#cp-31) | Cumple |
 | A11Y-05 | Lectura en voz alta (es-MX) | [CP-32](#cp-32) | Cumple |
 | A11Y-06 | Preferencias en el dispositivo y en el perfil | [CP-33](#cp-33) | Cumple |
 | A11Y-07 | Teclado, foco visible, saltar al contenido, ARIA y errores asociados | [CP-34](#cp-34) | Cumple |
@@ -262,13 +261,13 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 
 ### CP-13
 
-**Confirmación, Google Calendar y .ics** · RF-09 · CU-05 · Aceptación (navegador)
+**Confirmación y Google Calendar** · RF-09 · CU-05 · Aceptación (navegador)
 
 - **Precondiciones:** Cita del CP-12.
-- **Pasos:** 1) El especialista pulsa "Confirmar". 2) El paciente abre "Mis citas", revisa la liga de Google Calendar y descarga el .ics.
+- **Pasos:** 1) El especialista pulsa "Confirmar". 2) El paciente abre "Mis citas", revisa la liga de Google Calendar.
 - **Datos:** —
-- **Resultado esperado:** Cita CONFIRMADA; liga calendar.google.com/…action=TEMPLATE con fechas UTC; .ics con DTSTART en UTC; notificación "Tu cita fue confirmada".
-- **Resultado obtenido:** Liga: https://calendar.google.com/calendar/render?action=TEMPLATE&text=Cita+IUHN+con+Laura+Méndez+Ruiz&dates=2026112… · .ics con DTSTART:20261120T150000Z.
+- **Resultado esperado:** Cita CONFIRMADA; liga calendar.google.com/…action=TEMPLATE con fechas UTC; sin botón de descarga .ics; notificación "Tu cita fue confirmada".
+- **Resultado obtenido:** Liga: https://calendar.google.com/calendar/render?action=TEMPLATE&text=Cita+IUHN+con+Laura+Méndez+Ruiz&dates=2026112… (la descarga .ics se retiró de la interfaz).
 - **Estado:** PASA
 
 ![CP-13 panel citas especialista](evidencias/CP-13_1_panel_citas_especialista.png)
@@ -472,13 +471,13 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 
 ### CP-28
 
-**Panel de accesibilidad: botón fijo, Alt+A, Esc y Restablecer** · A11Y-01 · — · Aceptación (navegador)
+**Panel de accesibilidad (modo y tamaño de letra): botón fijo, Alt+A, Esc y Restablecer** · A11Y-01 · — · Aceptación (navegador)
 
 - **Precondiciones:** Ninguna.
-- **Pasos:** 1) Revisar el botón en inicio, login, blog y Sobre la evaluación. 2) Pulsar Alt+A. 3) Elegir Oscuro, 130 % y Alto contraste. 4) Pulsar Esc. 5) Abrir con el botón y pulsar "Restablecer".
+- **Pasos:** 1) Revisar el botón en inicio, login, blog y Sobre la evaluación. 2) Pulsar Alt+A. 3) Elegir Oscuro y 130 %. 4) Pulsar Esc. 5) Abrir con el botón y pulsar "Restablecer".
 - **Datos:** —
-- **Resultado esperado:** El botón está en todas las páginas; Alt+A abre un diálogo modal; Esc lo cierra; Restablecer regresa a Automático, 100 % y opciones apagadas.
-- **Resultado obtenido:** El botón aparece en todas las páginas; Alt+A abre el panel (diálogo modal), Esc lo cierra y "Restablecer" regresa a Automático, 100 % y opciones apagadas.
+- **Resultado esperado:** El botón está en todas las páginas; Alt+A abre un diálogo modal; Esc lo cierra; Restablecer regresa a Automático y 100 %; el panel solo tiene modo y tamaño de letra.
+- **Resultado obtenido:** El botón aparece en todas las páginas; el panel tiene solo modo (Claro, Oscuro, Automático) y tamaño de letra; Alt+A lo abre (diálogo modal), Esc lo cierra y "Restablecer" regresa a Automático y 100 %.
 - **Estado:** PASA
 
 ![CP-28 boton fijo](evidencias/CP-28_1_boton_fijo.png)
@@ -516,22 +515,6 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 ![CP-30 150 escritorio](evidencias/CP-30_1_150_escritorio.png)
 ![CP-30 150 movil](evidencias/CP-30_2_150_movil.png)
 
-### CP-31
-
-**Más opciones de accesibilidad** · A11Y-04 · — · Aceptación (navegador) + axe
-
-- **Precondiciones:** Ninguna.
-- **Pasos:** 1) Activar alto contraste. 2) Fuente para dislexia y resaltar enlaces. 3) Reducir movimiento. 4) Cursor grande y guía de lectura; mover el mouse. 5) Modo calma.
-- **Datos:** —
-- **Resultado esperado:** Cada opción cambia la interfaz; alto contraste y modo calma sin violaciones de axe; transiciones en 0 s; la guía sigue al mouse.
-- **Resultado obtenido:** Dislexia: "Atkinson Hyperlegible" con interlineado 28.8px; enlaces subrayados; transiciones en 0 s; cursor de 48 px; la guía sigue al mouse (y = 300); alto contraste y modo calma sin violaciones de axe.
-- **Estado:** PASA
-
-![CP-31 alto contraste](evidencias/CP-31_1_alto_contraste.png)
-![CP-31 dislexia y enlaces](evidencias/CP-31_2_dislexia_y_enlaces.png)
-![CP-31 guia lectura](evidencias/CP-31_3_guia_lectura.png)
-![CP-31 modo calma](evidencias/CP-31_4_modo_calma.png)
-
 ### CP-32
 
 **Lectura en voz alta (Web Speech API, es-MX)** · A11Y-05 · — · Aceptación (navegador)
@@ -551,10 +534,10 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 **Preferencias en el dispositivo y en el perfil** · A11Y-06 · — · Aceptación (navegador) + BD
 
 - **Precondiciones:** Paciente del CP-01.
-- **Pasos:** 1) Iniciar sesión, elegir Oscuro, 115 % y fuente para dislexia. 2) Iniciar sesión en otro navegador sin datos locales. 3) Consultar la tabla preferencia_accesibilidad.
+- **Pasos:** 1) Iniciar sesión, elegir Oscuro y 115 %. 2) Iniciar sesión en otro navegador sin datos locales. 3) Consultar la tabla preferencia_accesibilidad.
 - **Datos:** —
 - **Resultado esperado:** Las preferencias se guardan en localStorage y en el perfil (migración 009) y se aplican en el otro dispositivo.
-- **Resultado obtenido:** En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (data-tema=oscuro data-dislexia, 115 %). Tabla preferencia_accesibilidad (migración 009).
+- **Resultado obtenido:** En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (data-tema=oscuro, 115 %). Tabla preferencia_accesibilidad (migración 009).
 - **Estado:** PASA
 
 ![CP-33 guardado en perfil](evidencias/CP-33_1_guardado_en_perfil.png)
@@ -596,8 +579,8 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 - **Precondiciones:** Ninguna.
 - **Pasos:** 1) Abrir Sobre la evaluación. 2) Abrir el inicio del paciente y Buscar especialistas. 3) Abrir el panel del especialista.
 - **Datos:** —
-- **Resultado esperado:** Ya no aparecen: "¿Qué resultado verás?" y "Documentación completa"; "Privacidad de mis datos de salud"; el filtro de presupuesto; el campo de motivo al cancelar en el panel del especialista.
-- **Resultado obtenido:** Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista.
+- **Resultado esperado:** Ya no aparecen: "¿Qué resultado verás?" y "Documentación completa"; "Privacidad de mis datos de salud"; el filtro de presupuesto; el campo de motivo al cancelar en el panel del especialista; la descarga .ics.
+- **Resultado obtenido:** Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista; sin descarga .ics en Mis citas ni en el panel del especialista.
 - **Estado:** PASA
 
 ![CP-36 sobre la evaluacion](evidencias/CP-36_1_sobre_la_evaluacion.png)
@@ -650,10 +633,10 @@ Resultado: 45 de 45 pruebas pasan (ver [CP-26](#cp-26)).
 
 ## 7. Riesgos y pendientes
 
-- Sincronización con Google Calendar mediante OAuth (nivel B) queda en el roadmap; hoy se ofrece liga y archivo .ics.
+- Sincronización con Google Calendar mediante OAuth (nivel B) queda en el roadmap; hoy se ofrece la liga "Agregar a Google Calendar" (la descarga .ics se retiró de la interfaz; el endpoint sigue disponible).
 - Las pruebas de rendimiento se hicieron en local; deben repetirse en el entorno desplegado.
 - La lectura del QR en el navegador depende de la API BarcodeDetector (Chrome/Edge/Android); en otros navegadores se pega la liga.
 
 ## 8. Resumen
 
-36 de 36 casos pasan (incluye 9 de accesibilidad y ajustes de interfaz), 0 fallan, 2 requerimientos no funcionales quedan pendientes de despliegue y 2 defectos encontrados durante las pruebas fueron corregidos.
+35 de 35 casos pasan (incluye 8 de accesibilidad y ajustes de interfaz), 0 fallan, 2 requerimientos no funcionales quedan pendientes de despliegue y 2 defectos encontrados durante las pruebas fueron corregidos.

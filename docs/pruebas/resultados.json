@@ -9,7 +9,7 @@
       "CP-01_2_formulario_completo.png",
       "CP-01_3_cuenta_creada.png"
     ],
-    "ms": 1241
+    "ms": 1500
   },
   {
     "id": "CP-02",
@@ -20,7 +20,7 @@
       "CP-02_1_menor_de_edad.png",
       "CP-02_2_correo_duplicado.png"
     ],
-    "ms": 1051
+    "ms": 1095
   },
   {
     "id": "CP-03",
@@ -33,7 +33,7 @@
       "CP-03_3_especialista.png",
       "CP-03_4_admin.png"
     ],
-    "ms": 2032
+    "ms": 2033
   },
   {
     "id": "CP-04",
@@ -46,7 +46,7 @@
       "CP-04_3_paso3_gad7.png",
       "CP-04_4_resultado_y_recomendaciones.png"
     ],
-    "ms": 2330
+    "ms": 2302
   },
   {
     "id": "CP-05",
@@ -56,7 +56,7 @@
     "evidencias": [
       "CP-05_1_alerta_urgencia.png"
     ],
-    "ms": 968
+    "ms": 970
   },
   {
     "id": "CP-06",
@@ -67,18 +67,18 @@
       "CP-06_1_sin_filtros.png",
       "CP-06_2_filtro_presencial.png"
     ],
-    "ms": 1595
+    "ms": 1551
   },
   {
     "id": "CP-07",
     "nombre": "Prioridad a tarifa social o pro-bono a igual disponibilidad",
     "resultado": "PASA",
-    "observaciones": "Orden devuelto: Laura (94 libres, social), Jorge (69 libres, social), Andrés (56 libres), Mariana (38 libres).",
+    "observaciones": "Orden devuelto: Laura (95 libres, social), Jorge (70 libres, social), Andrés (56 libres), Mariana (39 libres).",
     "evidencias": [
       "CP-07_1_configurar_tarifa_social.png",
       "CP-07_2_orden_resultados.png"
     ],
-    "ms": 1299
+    "ms": 1302
   },
   {
     "id": "CP-08",
@@ -90,7 +90,7 @@
       "CP-08_2_panel_sin_verificar.png",
       "CP-08_3_solicitud_auto_coincide.png"
     ],
-    "ms": 1189
+    "ms": 1124
   },
   {
     "id": "CP-09",
@@ -100,7 +100,7 @@
     "evidencias": [
       "CP-09_1_sep_sin_respuesta.png"
     ],
-    "ms": 666
+    "ms": 701
   },
   {
     "id": "CP-10",
@@ -113,7 +113,7 @@
       "CP-10_3_panel_especialista_verificado.png",
       "CP-10_4_notificacion_verificado.png"
     ],
-    "ms": 1795
+    "ms": 1794
   },
   {
     "id": "CP-11",
@@ -125,7 +125,7 @@
       "CP-11_1_vista_semanal.png",
       "CP-11_2_semana_siguiente.png"
     ],
-    "ms": 1769
+    "ms": 1711
   },
   {
     "id": "CP-12",
@@ -138,19 +138,19 @@
       "CP-12_3_campana_especialista.png",
       "CP-12_4_notificacion_nueva_cita.png"
     ],
-    "ms": 2077
+    "ms": 2024
   },
   {
     "id": "CP-13",
-    "nombre": "El especialista confirma; el paciente ve \"Confirmada\", Google Calendar y .ics",
+    "nombre": "El especialista confirma; el paciente ve \"Confirmada\" y Google Calendar",
     "resultado": "PASA",
-    "observaciones": "Liga: https://calendar.google.com/calendar/render?action=TEMPLATE&text=Cita+IUHN+con+Laura+Méndez+Ruiz&dates=2026112… · .ics con DTSTART:20261120T150000Z.",
+    "observaciones": "Liga: https://calendar.google.com/calendar/render?action=TEMPLATE&text=Cita+IUHN+con+Laura+Méndez+Ruiz&dates=2026112… (la descarga .ics se retiró de la interfaz).",
     "evidencias": [
       "CP-13_1_panel_citas_especialista.png",
       "CP-13_2_cita_confirmada_paciente.png",
       "CP-13_3_notificacion_confirmada.png"
     ],
-    "ms": 1741
+    "ms": 1682
   },
   {
     "id": "CP-14",
@@ -162,7 +162,7 @@
       "CP-14_2_cita_cancelada.png",
       "CP-14_3_notificacion_cancelacion.png"
     ],
-    "ms": 2331
+    "ms": 2344
   },
   {
     "id": "CP-15",
@@ -173,7 +173,7 @@
       "CP-15_1_especialista_con_cita.png",
       "CP-15_2_otro_especialista_403.png"
     ],
-    "ms": 1383
+    "ms": 1293
   },
   {
     "id": "CP-16",
@@ -184,7 +184,7 @@
       "CP-16_1_borrador_guardado.png",
       "CP-16_2_en_revision.png"
     ],
-    "ms": 1141
+    "ms": 1160
   },
   {
     "id": "CP-17",
@@ -195,7 +195,7 @@
       "CP-17_1_scripts.png",
       "CP-17_2_blog_etiqueta_prueba.png"
     ],
-    "ms": 1208
+    "ms": 1194
   },
   {
     "id": "CP-18",
@@ -207,7 +207,7 @@
       "CP-18_2_blog_publico_visitante.png",
       "CP-18_3_lectura_articulo.png"
     ],
-    "ms": 1490
+    "ms": 1469
   },
   {
     "id": "CP-19",
@@ -218,7 +218,7 @@
       "CP-19_1_formulario_reporte.png",
       "CP-19_2_reporte_enviado.png"
     ],
-    "ms": 1143
+    "ms": 1169
   },
   {
     "id": "CP-20",
@@ -231,7 +231,7 @@
       "CP-20_3_reporte_cerrado.png",
       "CP-20_4_login_cuenta_suspendida.png"
     ],
-    "ms": 2045
+    "ms": 2027
   },
   {
     "id": "CP-21",
@@ -241,7 +241,7 @@
     "evidencias": [
       "CP-21_1_metricas.png"
     ],
-    "ms": 649
+    "ms": 693
   },
   {
     "id": "CP-22",
@@ -253,7 +253,7 @@
       "CP-22_2_blog_movil.png",
       "CP-22_3_mis_citas_movil.png"
     ],
-    "ms": 1288
+    "ms": 1299
   },
   {
     "id": "CP-23",
@@ -263,20 +263,20 @@
     "evidencias": [
       "CP-23_1_consentimiento_api.png"
     ],
-    "ms": 417
+    "ms": 426
   },
   {
     "id": "CP-28",
     "nombre": "Panel de accesibilidad: botón fijo en todas las páginas, Alt+A, Esc y Restablecer",
     "resultado": "PASA",
-    "observaciones": "El botón aparece en todas las páginas; Alt+A abre el panel (diálogo modal), Esc lo cierra y \"Restablecer\" regresa a Automático, 100 % y opciones apagadas.",
+    "observaciones": "El botón aparece en todas las páginas; el panel tiene solo modo (Claro, Oscuro, Automático) y tamaño de letra; Alt+A lo abre (diálogo modal), Esc lo cierra y \"Restablecer\" regresa a Automático y 100 %.",
     "evidencias": [
       "CP-28_1_boton_fijo.png",
       "CP-28_2_panel_abierto_alt_a.png",
       "CP-28_3_opciones_cambiadas.png",
       "CP-28_4_restablecido.png"
     ],
-    "ms": 1593
+    "ms": 1527
   },
   {
     "id": "CP-29",
@@ -289,7 +289,7 @@
       "CP-29_3_oscuro_calendario.png",
       "CP-29_4_oscuro_formulario.png"
     ],
-    "ms": 6048
+    "ms": 6750
   },
   {
     "id": "CP-30",
@@ -300,20 +300,7 @@
       "CP-30_1_150_escritorio.png",
       "CP-30_2_150_movil.png"
     ],
-    "ms": 19360
-  },
-  {
-    "id": "CP-31",
-    "nombre": "Alto contraste, fuente para dislexia, reducir movimiento, resaltar enlaces, cursor grande, guía de lectura y modo calma",
-    "resultado": "PASA",
-    "observaciones": "Dislexia: \"Atkinson Hyperlegible\" con interlineado 28.8px; enlaces subrayados; transiciones en 0 s; cursor de 48 px; la guía sigue al mouse (y = 300); alto contraste y modo calma sin violaciones de axe.",
-    "evidencias": [
-      "CP-31_1_alto_contraste.png",
-      "CP-31_2_dislexia_y_enlaces.png",
-      "CP-31_3_guia_lectura.png",
-      "CP-31_4_modo_calma.png"
-    ],
-    "ms": 4553
+    "ms": 19326
   },
   {
     "id": "CP-32",
@@ -324,19 +311,19 @@
       "CP-32_1_articulo_leyendo.png",
       "CP-32_2_resultado_leyendo.png"
     ],
-    "ms": 922
+    "ms": 916
   },
   {
     "id": "CP-33",
     "nombre": "Preferencias guardadas en el dispositivo y en el perfil (otro dispositivo)",
     "resultado": "PASA",
-    "observaciones": "En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (data-tema=oscuro data-dislexia, 115 %). Tabla preferencia_accesibilidad (migración 009).",
+    "observaciones": "En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (data-tema=oscuro, 115 %). Tabla preferencia_accesibilidad (migración 009).",
     "evidencias": [
       "CP-33_1_guardado_en_perfil.png",
       "CP-33_2_otro_dispositivo.png",
       "CP-33_3_psql_preferencias.png"
     ],
-    "ms": 2498
+    "ms": 2451
   },
   {
     "id": "CP-34",
@@ -348,7 +335,7 @@
       "CP-34_2_foco_visible.png",
       "CP-34_3_error_asociado.png"
     ],
-    "ms": 1062
+    "ms": 1108
   },
   {
     "id": "CP-35",
@@ -358,19 +345,19 @@
     "evidencias": [
       "CP-35_1_lighthouse_axe.png"
     ],
-    "ms": 107439
+    "ms": 111352
   },
   {
     "id": "CP-36",
     "nombre": "Apartados retirados de la interfaz",
     "resultado": "PASA",
-    "observaciones": "Sin \"¿Qué resultado verás?\" ni \"Documentación completa\" en Sobre la evaluación; sin \"Privacidad de mis datos de salud\" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista.",
+    "observaciones": "Sin \"¿Qué resultado verás?\" ni \"Documentación completa\" en Sobre la evaluación; sin \"Privacidad de mis datos de salud\" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista; sin descarga .ics en Mis citas ni en el panel del especialista.",
     "evidencias": [
       "CP-36_1_sobre_la_evaluacion.png",
       "CP-36_2_buscar_sin_presupuesto.png",
       "CP-36_3_panel_especialista_citas.png"
     ],
-    "ms": 1630
+    "ms": 1559
   },
   {
     "id": "CP-24",
@@ -380,17 +367,17 @@
     "evidencias": [
       "CP-24_1_psql_hashes.png"
     ],
-    "ms": 386
+    "ms": 391
   },
   {
     "id": "CP-25",
     "nombre": "Concurrencia: 100 solicitudes simultáneas por endpoint con p95 < 2 s (RNF-09 y RNF-01)",
     "resultado": "PASA",
-    "observaciones": "GET /api/especialistas (directorio): p95 129 ms, 0 errores; GET /api/especialistas/buscar (motor): p95 89 ms, 0 errores; GET /api/articulos (blog): p95 48 ms, 0 errores; GET /api/evaluaciones/mias (PEE): p95 62 ms, 0 errores.",
+    "observaciones": "GET /api/especialistas (directorio): p95 126 ms, 0 errores; GET /api/especialistas/buscar (motor): p95 103 ms, 0 errores; GET /api/articulos (blog): p95 53 ms, 0 errores; GET /api/evaluaciones/mias (PEE): p95 63 ms, 0 errores.",
     "evidencias": [
       "CP-25_1_estres.png"
     ],
-    "ms": 867
+    "ms": 880
   },
   {
     "id": "CP-26",
@@ -400,6 +387,6 @@
     "evidencias": [
       "CP-26_1_npm_test.png"
     ],
-    "ms": 8946
+    "ms": 9047
   }
 ]

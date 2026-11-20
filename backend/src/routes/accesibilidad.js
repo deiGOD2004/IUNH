@@ -1,4 +1,4 @@
-// Preferencias de accesibilidad del usuario con sesión (migración 009).
+// Preferencias de accesibilidad del usuario con sesión (migración 009): tema y tamaño de letra.
 // El frontend también las guarda en localStorage; aquí se sincronizan entre dispositivos.
 const express = require('express');
 const { query } = require('../db');
@@ -11,13 +11,6 @@ const router = express.Router();
 const OPCIONES = {
   tema: ['claro', 'oscuro', 'auto'],
   tamano: [100, 115, 130, 150],
-  altoContraste: [true, false],
-  dislexia: [true, false],
-  reducirMovimiento: [true, false],
-  resaltarEnlaces: [true, false],
-  cursorGrande: [true, false],
-  guiaLectura: [true, false],
-  modoCalma: [true, false],
 };
 
 function validar(body) {

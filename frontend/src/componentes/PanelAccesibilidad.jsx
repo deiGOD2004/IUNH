@@ -1,19 +1,10 @@
-// Botón fijo de accesibilidad (visible en todas las páginas, atajo Alt+A) y su panel.
+// Botón fijo de accesibilidad (visible en todas las páginas, atajo Alt+A) y su panel:
+// tema (claro, oscuro o automático) y tamaño de letra.
 // El panel es un <dialog> modal: atrapa el foco, se cierra con Esc y devuelve el foco al botón.
 import { useEffect, useRef, useState } from 'react';
 import { TAMANOS, useAccesibilidad } from '../accesibilidad.jsx';
 
 const TEMAS = [['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']];
-const OPCIONES = [
-  ['altoContraste', 'Alto contraste', 'Colores fuertes y bordes marcados.'],
-  ['dislexia', 'Fuente para dislexia', 'Atkinson Hyperlegible con interlineado amplio.'],
-  ['reducirMovimiento', 'Reducir movimiento', 'Desactiva animaciones y transiciones.'],
-  ['resaltarEnlaces', 'Resaltar enlaces', 'Subraya todos los enlaces con otro color.'],
-  ['cursorGrande', 'Cursor grande', 'Un puntero más grande y fácil de seguir.'],
-  ['guiaLectura', 'Guía de lectura', 'Una barra horizontal que sigue al mouse.'],
-  ['modoCalma', 'Modo calma', 'Paleta suave y menos estímulos visuales.'],
-];
-
 function IconoAccesibilidad() {
   return (
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
@@ -21,16 +12,6 @@ function IconoAccesibilidad() {
       <path fill="currentColor" d="M20.5 7.6c-.2-.6-.8-.9-1.4-.7-2.3.7-4.6 1-7.1 1s-4.8-.3-7.1-1c-.6-.2-1.2.1-1.4.7-.2.6.1 1.2.7 1.4 1.8.6 3.7.9 5.6 1v3.1l-1.9 6.4c-.2.6.2 1.2.8 1.4.6.2 1.2-.2 1.4-.8L12 15.6l1.9 4.5c.2.6.8.9 1.4.8.6-.2 1-.8.8-1.4L14.2 13v-3c1.9-.1 3.8-.4 5.6-1 .6-.2.9-.8.7-1.4Z" />
     </svg>
   );
-}
-
-function GuiaLectura() {
-  const ref = useRef(null);
-  useEffect(() => {
-    const mover = (e) => { if (ref.current) ref.current.style.transform = `translateY(${e.clientY}px)`; };
-    window.addEventListener('mousemove', mover, { passive: true });
-    return () => window.removeEventListener('mousemove', mover);
-  }, []);
-  return <div ref={ref} className="guia-lectura" aria-hidden="true" />;
 }
 
 export default function PanelAccesibilidad() {
@@ -109,19 +90,6 @@ export default function PanelAccesibilidad() {
             </div>
           </fieldset>
 
-          <fieldset className="grupo-opciones">
-            <legend>Más opciones</legend>
-            {OPCIONES.map(([clave, titulo, ayuda]) => (
-              <label key={clave} className="interruptor">
-                <input type="checkbox" role="switch" checked={prefs[clave]} onChange={(e) => cambiar(clave, e.target.checked)} aria-describedby={`ayuda-${clave}`} />
-                <span className="interruptor-texto">
-                  <strong>{titulo}</strong>
-                  <span id={`ayuda-${clave}`} className="nota">{ayuda}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-
           <p className="nota">Lectura en voz alta: usa el botón <strong>Escuchar</strong> en los artículos del blog y en los resultados de tus evaluaciones.</p>
 
           <div className="fila entre">
@@ -131,7 +99,6 @@ export default function PanelAccesibilidad() {
         </div>
       </dialog>
 
-      {prefs.guiaLectura && <GuiaLectura />}
     </>
   );
 }

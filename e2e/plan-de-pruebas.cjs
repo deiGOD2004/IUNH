@@ -358,7 +358,7 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await p.context().close(); await p2.context().close();
   });
 
-  await caso('CP-13', 'El especialista confirma; el paciente ve "Confirmada", Google Calendar y .ics', async ({ shot, obs }) => {
+  await caso('CP-13', 'El especialista confirma; el paciente ve "Confirmada" y Google Calendar', async ({ shot, obs }) => {
     const p = await nuevaPagina();
     await entrar(p, 'laura@demo.iuhn.mx');
     await p.waitForURL('**/especialista');
@@ -374,15 +374,11 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await shot(p2, '2_cita_confirmada_paciente', { completa: true });
     const href = await p2.getByRole('link', { name: 'Agregar a Google Calendar' }).first().getAttribute('href');
     esperar(href.startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE'), 'liga de Google Calendar incorrecta');
-    const [descarga] = await Promise.all([p2.waitForEvent('download'), p2.getByRole('button', { name: 'Descargar .ics' }).first().click()]);
-    const ruta = path.join(OUT, `${'CP-13'}_cita.ics`);
-    await descarga.saveAs(ruta);
-    const ics = fs.readFileSync(ruta, 'utf8');
-    esperar(/DTSTART:\d{8}T\d{6}Z/.test(ics), 'el .ics no trae fecha UTC');
+    esperar(await p2.getByRole('button', { name: /\.ics/ }).count() === 0, 'la descarga .ics debería haberse retirado');
     await p2.getByLabel(/Notificaciones/).click();
     await p2.getByText('Tu cita fue confirmada').first().waitFor();
     await shot(p2, '3_notificacion_confirmada');
-    obs.push(`Liga: ${decodeURIComponent(href).slice(0, 110)}… · .ics con ${ics.match(/DTSTART:\S+/)[0]}.`);
+    obs.push(`Liga: ${decodeURIComponent(href).slice(0, 110)}… (la descarga .ics se retiró de la interfaz).`);
     await p.context().close(); await p2.context().close();
   });
 
@@ -619,16 +615,16 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await shot(p, '2_panel_abierto_alt_a');
     await panel.getByText('Oscuro', { exact: true }).click();
     await panel.getByText('130 %').click();
-    await panel.getByText('Alto contraste').click();
+    esperar(await panel.getByText('Más opciones').count() === 0, 'el panel solo debe tener modo y tamaño de letra');
     await shot(p, '3_opciones_cambiadas');
     await p.keyboard.press('Escape');
     esperar(!(await panel.isVisible()), 'Esc no cerró el panel');
     await p.getByRole('button', { name: 'Opciones de accesibilidad' }).click();
     await panel.getByRole('button', { name: 'Restablecer' }).click();
     const prefs = await p.evaluate(() => JSON.parse(localStorage.getItem('iuhn_accesibilidad')));
-    esperar(prefs.tema === 'auto' && prefs.tamano === 100 && !prefs.altoContraste, 'Restablecer no volvió a los valores por defecto');
+    esperar(prefs.tema === 'auto' && prefs.tamano === 100, 'Restablecer no volvió a los valores por defecto');
     await shot(p, '4_restablecido');
-    obs.push('El botón aparece en todas las páginas; Alt+A abre el panel (diálogo modal), Esc lo cierra y "Restablecer" regresa a Automático, 100 % y opciones apagadas.');
+    obs.push('El botón aparece en todas las páginas; el panel tiene solo modo (Claro, Oscuro, Automático) y tamaño de letra; Alt+A lo abre (diálogo modal), Esc lo cierra y "Restablecer" regresa a Automático y 100 %.');
     await p.context().close();
   });
 
@@ -680,35 +676,6 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     obs.push(`Raíz a ${[...new Set(res)].join(', ')} (16 px × nivel). Sin desplazamiento horizontal en inicio, login, blog y evaluación a ningún nivel, en escritorio y iPhone 13.`);
   });
 
-  await caso('CP-31', 'Alto contraste, fuente para dislexia, reducir movimiento, resaltar enlaces, cursor grande, guía de lectura y modo calma', async ({ shot, obs }) => {
-    const p = await nuevaPagina();
-    await p.goto(WEB + '/');
-    await prefsEn(p, { tema: 'claro', altoContraste: true });
-    esperar((await axe(p)).length === 0, 'alto contraste con violaciones');
-    await shot(p, '1_alto_contraste');
-    await prefsEn(p, { tema: 'claro', dislexia: true, resaltarEnlaces: true });
-    const fuente = await p.evaluate(() => [getComputedStyle(document.body).fontFamily, getComputedStyle(document.body).lineHeight]);
-    esperar(/Atkinson/.test(fuente[0]), 'no se aplicó la fuente para dislexia');
-    const enlace = await p.evaluate(() => getComputedStyle(document.querySelector('.portada p a')).textDecorationLine);
-    esperar(enlace.includes('underline'), 'los enlaces no se subrayan');
-    await shot(p, '2_dislexia_y_enlaces');
-    await prefsEn(p, { tema: 'claro', reducirMovimiento: true });
-    const trans = await p.evaluate(() => getComputedStyle(document.querySelector('.boton')).transitionDuration);
-    esperar(trans === '0s', 'siguen activas las transiciones');
-    await prefsEn(p, { tema: 'claro', cursorGrande: true, guiaLectura: true });
-    const cursor = await p.evaluate(() => getComputedStyle(document.body).cursor);
-    esperar(cursor.startsWith('url('), 'no se aplicó el cursor grande');
-    await p.mouse.move(400, 300);
-    const guia = await p.locator('.guia-lectura').boundingBox();
-    esperar(guia && Math.abs(guia.y + guia.height / 2 - 300) < 3, 'la guía no sigue al mouse');
-    await shot(p, '3_guia_lectura');
-    await prefsEn(p, { tema: 'claro', modoCalma: true });
-    esperar((await axe(p)).length === 0, 'modo calma con violaciones');
-    await shot(p, '4_modo_calma');
-    obs.push(`Dislexia: ${fuente[0].split(',')[0]} con interlineado ${fuente[1]}; enlaces subrayados; transiciones en 0 s; cursor de 48 px; la guía sigue al mouse (y = 300); alto contraste y modo calma sin violaciones de axe.`);
-    await p.context().close();
-  });
-
   await caso('CP-32', 'Lectura en voz alta (Web Speech API, es-MX) en artículos y resultados', async ({ shot, obs }) => {
     const p = await nuevaPagina();
     // Se registra lo que se manda a la síntesis de voz (el navegador de pruebas no tiene audio).
@@ -745,7 +712,6 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     const panel = p.getByRole('dialog', { name: 'Accesibilidad' });
     await panel.getByText('Oscuro', { exact: true }).click();
     await panel.getByText('115 %').click();
-    await panel.getByText('Fuente para dislexia').click();
     await panel.getByText('Guardado en tu perfil').waitFor();
     await shot(p, '1_guardado_en_perfil');
     await p.context().close();
@@ -754,7 +720,7 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await p2.waitForURL('**/paciente');
     await p2.waitForFunction(() => document.documentElement.dataset.tema === 'oscuro');
     const attrs = await atributos(p2);
-    esperar(attrs.includes('data-dislexia') && (await p2.evaluate(() => document.documentElement.style.fontSize)) === '115%', 'no se aplicaron las preferencias del perfil');
+    esperar(attrs.includes('data-tema=oscuro') && (await p2.evaluate(() => document.documentElement.style.fontSize)) === '115%', 'no se aplicaron las preferencias del perfil');
     await shot(p2, '2_otro_dispositivo');
     const sal = execFileSync('psql', [process.env.DATABASE_URL, '-c',
       `SELECT u.correo, p.preferencias, p.fecha_actualizacion FROM preferencia_accesibilidad p JOIN usuario u ON u.id = p.usuario_id WHERE u.correo = '${pacienteCorreo}';`], { encoding: 'utf8' });
@@ -812,9 +778,10 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await entrar(p2, 'laura@demo.iuhn.mx'); await p2.waitForURL('**/especialista');
     await p2.getByRole('heading', { name: 'Citas' }).waitFor();
     esperar(await p2.getByPlaceholder('Motivo (opcional)').count() === 0, 'sigue el motivo de cancelación en el panel del especialista');
+    esperar(await p2.getByRole('button', { name: /\.ics/ }).count() === 0, 'sigue la descarga .ics');
     await p2.getByRole('heading', { name: 'Citas' }).scrollIntoViewIfNeeded();
     await shot(p2, '3_panel_especialista_citas');
-    obs.push('Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista.');
+    obs.push('Sin "¿Qué resultado verás?" ni "Documentación completa" en Sobre la evaluación; sin "Privacidad de mis datos de salud" en el inicio del paciente; sin filtro de presupuesto en la búsqueda; sin campo de motivo al cancelar en el panel del especialista; sin descarga .ics en Mis citas ni en el panel del especialista.');
     await p2.context().close();
   });
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import {
-  ESTADO_CITA, MODALIDAD, descargar, fecha,
+  ESTADO_CITA, MODALIDAD, fecha,
 } from '../api';
 import Avatar from '../componentes/Avatar.jsx';
 import Prueba from '../componentes/Prueba.jsx';
@@ -20,7 +20,7 @@ async function leerQR(archivo) {
 }
 
 export default function PanelEspecialista() {
-  const { llamar, token } = useAuth();
+  const { llamar } = useAuth();
   const [perfil, setPerfil] = useState(null);
   const [edicion, setEdicion] = useState(null);
   const [solicitudes, setSolicitudes] = useState([]);
@@ -148,7 +148,6 @@ export default function PanelEspecialista() {
               <td className="acciones">
                 {c.estado === 'POR_CONFIRMAR' && <button className="boton" onClick={intentar(() => llamar(`/citas/${c.id}/confirmar`, { method: 'PATCH' }), 'Cita confirmada.')}>Confirmar</button>}
                 {c.estado === 'CONFIRMADA' && new Date(c.inicio) < new Date() && <button className="boton secundario" onClick={intentar(() => llamar(`/citas/${c.id}/completar`, { method: 'PATCH' }), 'Cita completada.')}>Completada</button>}
-                {c.estado === 'CONFIRMADA' && <button className="enlace" onClick={() => descargar(`/citas/${c.id}/ics`, token, `cita-iuhn-${c.id}.ics`)}>.ics</button>}
                 {c.puede_cancelar && (
                   <button className="enlace" onClick={intentar(() => llamar(`/citas/${c.id}/cancelar`, { method: 'PATCH', body: { motivo: '' } }), 'Cita cancelada; se avisó al paciente.')}>Cancelar</button>
                 )}

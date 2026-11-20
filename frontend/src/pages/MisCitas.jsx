@@ -1,16 +1,16 @@
 // Mis citas del paciente: próximas y anteriores/canceladas, con datos del especialista,
-// Google Calendar, .ics, cancelación con motivo y reporte (RF-12).
+// Google Calendar, cancelación con motivo y reporte (RF-12).
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import {
-  ESTADO_CITA, MODALIDAD, descargar, dinero, fecha,
+  ESTADO_CITA, MODALIDAD, dinero, fecha,
 } from '../api';
 import Avatar from '../componentes/Avatar.jsx';
 import Reportar from '../componentes/Reportar.jsx';
 
 function Tarjeta({ c, onCambio }) {
-  const { llamar, token } = useAuth();
+  const { llamar } = useAuth();
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
@@ -29,7 +29,6 @@ function Tarjeta({ c, onCambio }) {
         <p className="nota">{MODALIDAD[c.modalidad]} · {dinero(c.tarifa)}{c.tarifa_social ? ' · tarifa social' : ''}</p>
         <div className="fila">
           {c.google_calendar && <a className="boton secundario" href={c.google_calendar} target="_blank" rel="noreferrer">Agregar a Google Calendar</a>}
-          {c.estado !== 'CANCELADA' && <button className="boton secundario" onClick={() => descargar(`/citas/${c.id}/ics`, token, `cita-iuhn-${c.id}.ics`)}>Descargar .ics</button>}
           {c.puede_cancelar && !cancelando && <button className="boton peligro" onClick={() => setCancelando(true)}>Cancelar</button>}
         </div>
         {cancelando && (

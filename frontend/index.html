@@ -15,8 +15,6 @@
         h.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
         h.style.colorScheme = oscuro ? 'dark' : 'light';
         if ([100, 115, 130, 150].indexOf(p.tamano) >= 0) h.style.fontSize = p.tamano + '%';
-        var a = { altoContraste: 'data-alto-contraste', dislexia: 'data-dislexia', reducirMovimiento: 'data-reducir-movimiento', resaltarEnlaces: 'data-resaltar-enlaces', cursorGrande: 'data-cursor-grande', modoCalma: 'data-calma' };
-        for (var k in a) if (p[k] === true) h.setAttribute(a[k], '');
       })();
     </script>
   </head>

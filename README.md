@@ -298,7 +298,7 @@ Los casos de uso salen de los diagramas de secuencia del proyecto ([`docs/diagra
   3. Tras el COMMIT, pide al servicio de correo el aviso al especialista.
   4. La interfaz muestra la confirmación. El especialista confirma la cita y el paciente recibe un correo.
 - **Flujos alternos:** horario ocupado → 409 y la interfaz pide otro horario; cancelación → la cita pasa a CANCELADA y el horario vuelve a LIBRE; falla del correo → la reserva se conserva.
-- **Versión 3:** vista semanal tipo calendario, notificaciones en la app (reservar, confirmar, cancelar con motivo), liga "Agregar a Google Calendar", descarga `.ics` (solo participantes) y "Mis citas" con foto, modalidad y tarifa.
+- **Versión 3:** vista semanal tipo calendario, notificaciones en la app (reservar, confirmar, cancelar con motivo), liga "Agregar a Google Calendar" y "Mis citas" con foto, modalidad y tarifa.
 - **Código:** `backend/src/routes/citas.js`, `backend/src/services/calendario.js`, `backend/src/services/notificaciones.js`, `frontend/src/pages/Reservar.jsx`, `frontend/src/pages/MisCitas.jsx`, `frontend/src/pages/PanelEspecialista.jsx`.
 
 <img src="docs/img/cu05_agenda_semanal.png" width="560" alt="Agenda semanal del especialista">
@@ -530,16 +530,15 @@ sequenceDiagram
 
 ## Accesibilidad
 
-IUHN cumple WCAG 2.1 nivel AA. Un botón fijo en todas las páginas (o **Alt + A**) abre el panel de accesibilidad:
+IUHN cumple WCAG 2.1 nivel AA. Un botón fijo en todas las páginas (o **Alt + A**) abre el panel de accesibilidad, con dos ajustes:
 
 - **Tema:** Claro, Oscuro o Automático (`prefers-color-scheme`). Los colores son variables CSS en una sola hoja; el contraste del texto es de al menos 4.5:1 en todos los temas.
 - **Tamaño de letra:** 100 %, 115 %, 130 % y 150 % sobre el elemento raíz (rem), sin cortes ni desplazamiento horizontal, también en móvil.
-- **Más opciones:** alto contraste, fuente para dislexia (Atkinson Hyperlegible) con interlineado amplio, reducir movimiento (y respeto a `prefers-reduced-motion`), resaltar enlaces, cursor grande, guía de lectura y modo calma.
-- **Lectura en voz alta** (Web Speech API, es-MX) en los artículos del blog y en los resultados de las evaluaciones.
-- **Preferencias:** se guardan en `localStorage` y, con sesión, en el perfil (tabla `preferencia_accesibilidad`), así se aplican en cualquier dispositivo. "Restablecer" vuelve a los valores por defecto.
-- **Base:** navegación completa con teclado, foco visible, enlace "Saltar al contenido", formularios con `label`, errores con `role="alert"` y `aria-describedby`, y ARIA en gráficas y calendario.
+- **Lectura en voz alta:** botón "Escuchar" (Web Speech API, es-MX) en los artículos del blog y en los resultados de las evaluaciones.
+- **Preferencias:** tema y tamaño se guardan en `localStorage` y, con sesión, en el perfil (tabla `preferencia_accesibilidad`), así se aplican en cualquier dispositivo. "Restablecer" vuelve a los valores por defecto.
+- **Base:** navegación completa con teclado, foco visible, enlace "Saltar al contenido", formularios con `label`, errores con `role="alert"` y `aria-describedby`, respeto a `prefers-reduced-motion` y ARIA en gráficas y calendario.
 
-Verificación: Lighthouse 100 y 0 violaciones de axe en inicio, login, evaluaciones, citas y blog, en tema claro y oscuro (`node e2e/auditoria-accesibilidad.mjs`, casos CP-28 a CP-35 del [plan de pruebas](docs/pruebas/plan-de-pruebas.md)).
+Verificación: Lighthouse 100 y 0 violaciones de axe en inicio, login, evaluaciones, citas y blog, en tema claro y oscuro (`node e2e/auditoria-accesibilidad.mjs`, casos CP-28 a CP-36 del [plan de pruebas](docs/pruebas/plan-de-pruebas.md)).
 
 ## Calidad
 
@@ -562,7 +561,7 @@ cd backend && npm test
 | Motor (4 unitarias) | Desempate por tarifa social, fórmula 70/30, puntos de corte, ítem inverso |
 | CU-06 Blog | No verificado 403, validación 400, BORRADOR → EN_REVISION → PUBLICADO, ajeno 403, regresar sin motivo 400, publicado no se edita (409), correo al autor |
 | Notificaciones | Reservar → confirmar → cancelar avisan a la persona correcta, en la app y por correo; solo el dueño marca como leída |
-| Calendario | Liga de Google Calendar y `.ics` con fechas UTC; solo los participantes descargan el `.ics` |
+| Calendario | Liga de Google Calendar con fechas UTC |
 | Mis citas y foto | Solo sus citas con foto, modalidad y tarifa; foto JPG/PNG ≤ 2 MB con firma válida |
 | Verificación automática | QR oficial → `[AUTO] Coincide` y PENDIENTE; servicio de consulta simulado: coincide, no coincide y tiempo agotado → `[AUTO] Sin respuesta` |
 | CU-07 Reportes | Solo con cita previa, uno abierto a la vez, sanción que bloquea sesión y login, reactivación, anomalías |
@@ -721,7 +720,7 @@ Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios)
 | Estado | Entrega |
 |---|---|
 | Hecho (v1-v2) | Registrar paciente, evaluar PEE con alerta, buscar especialistas con filtros, verificar especialista, reservar cita |
-| Hecho (v3) | Blog con revisión (CU-06), reportes con sanción (CU-07), notificaciones, agenda semanal, Google Calendar y `.ics`, foto de perfil, verificación automática con confirmación del administrador, lectura del QR en el navegador, consentimiento revocable, migraciones, prueba de estrés y plan de pruebas con evidencias |
+| Hecho (v3) | Blog con revisión (CU-06), reportes con sanción (CU-07), notificaciones, agenda semanal, Google Calendar, foto de perfil, verificación automática con confirmación del administrador, lectura del QR en el navegador, consentimiento revocable, migraciones, prueba de estrés y plan de pruebas con evidencias |
 | Siguiente | Cifrado de respuestas en reposo, despliegue con HTTPS (Vercel + Render) para verificar RNF-02 y RNF-04 |
 | Siguiente | Sincronización opcional con Google Calendar por OAuth (nivel B) y servicio real de consulta de cédulas cuando exista uno estable |
 | Validación | Piloto con 10 usuarios: tiempo de búsqueda, verificación al 100 % y al menos 60 % de reservas tras la evaluación |

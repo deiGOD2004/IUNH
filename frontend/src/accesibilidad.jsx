@@ -1,4 +1,4 @@
-// Preferencias de accesibilidad: se aplican como atributos data-* en <html>, se guardan en
+// Preferencias de accesibilidad (tema y tamaño de letra): se aplican en <html>, se guardan en
 // localStorage y, si hay sesión, también en el perfil (/api/accesibilidad, migración 009).
 // index.html aplica lo guardado antes de que cargue React para evitar destellos.
 import {
@@ -8,34 +8,13 @@ import { useAuth } from './auth.jsx';
 
 export const CLAVE = 'iuhn_accesibilidad';
 export const TAMANOS = [100, 115, 130, 150];
-export const PREDETERMINADAS = {
-  tema: 'auto',
-  tamano: 100,
-  altoContraste: false,
-  dislexia: false,
-  reducirMovimiento: false,
-  resaltarEnlaces: false,
-  cursorGrande: false,
-  guiaLectura: false,
-  modoCalma: false,
-};
-
-// Atributo de <html> que activa cada opción booleana en styles.css.
-const ATRIBUTOS = {
-  altoContraste: 'data-alto-contraste',
-  dislexia: 'data-dislexia',
-  reducirMovimiento: 'data-reducir-movimiento',
-  resaltarEnlaces: 'data-resaltar-enlaces',
-  cursorGrande: 'data-cursor-grande',
-  modoCalma: 'data-calma',
-};
+export const PREDETERMINADAS = { tema: 'auto', tamano: 100 };
 
 function normalizar(p) {
   const r = { ...PREDETERMINADAS };
   if (!p || typeof p !== 'object') return r;
   if (['claro', 'oscuro', 'auto'].includes(p.tema)) r.tema = p.tema;
   if (TAMANOS.includes(p.tamano)) r.tamano = p.tamano;
-  for (const k of Object.keys(PREDETERMINADAS)) if (typeof PREDETERMINADAS[k] === 'boolean' && typeof p[k] === 'boolean') r[k] = p[k];
   return r;
 }
 
@@ -55,9 +34,6 @@ function aplicar(p) {
   html.dataset.tema = oscuro ? 'oscuro' : 'claro';
   html.style.colorScheme = oscuro ? 'dark' : 'light';
   html.style.fontSize = `${p.tamano}%`;
-  for (const [k, attr] of Object.entries(ATRIBUTOS)) {
-    if (p[k]) html.setAttribute(attr, ''); else html.removeAttribute(attr);
-  }
 }
 
 const iguales = (a, b) => JSON.stringify(a) === JSON.stringify(b);

@@ -17,16 +17,6 @@ export async function api(ruta, { method = 'GET', body, token, form } = {}) {
   return data;
 }
 
-// Descarga un archivo protegido (por ejemplo, el .ics de una cita).
-export async function descargar(ruta, token, nombre) {
-  const res = await fetch(BASE + ruta, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error('No se pudo descargar el archivo');
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement('a');
-  a.href = url; a.download = nombre; a.click();
-  URL.revokeObjectURL(url);
-}
-
 export const urlFoto = (f) => (f ? ORIGEN + f : null);
 
 export const fecha = (d, tz = 'America/Mexico_City') =>
