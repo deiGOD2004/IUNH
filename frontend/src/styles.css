@@ -24,7 +24,8 @@ body { margin: 0; font-family: var(--fuente); line-height: 1.5; color: var(--tex
 .barra { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: var(--superficie); border-bottom: var(--ancho-borde) solid var(--borde); }
 .barra nav { display: flex; gap: 16px; align-items: center; }
 .barra a { color: var(--verde); text-decoration: none; }
-.marca { color: var(--verde); font-weight: 800; font-size: 1.3rem; letter-spacing: .04em; }
+.marca { color: var(--verde); font-weight: 800; font-size: 1.3rem; letter-spacing: .04em; display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; }
+.marca .logo { width: 1.6em; height: 1.6em; flex: none; }
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
 h2 { margin-top: 0; }
 .tarjeta { background: var(--superficie); border: var(--ancho-borde) solid var(--borde); border-radius: 12px; padding: 20px; margin-bottom: 16px; }

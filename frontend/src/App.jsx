@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Logo from './componentes/Logo.jsx';
 import {
   Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate,
 } from 'react-router-dom';
@@ -61,7 +62,7 @@ export default function App() {
     <>
       <a className="saltar" href="#contenido">Saltar al contenido</a>
       <header className="barra">
-        <Link to={usuario ? INICIO[rol] : '/'} className="marca" aria-label="IUHN, ir al inicio">IUHN</Link>
+        <Link to={usuario ? INICIO[rol] : '/'} className="marca" aria-label="IUHN, ir al inicio"><Logo /><span>IUHN</span></Link>
         <nav aria-label="Principal">
           {rol === 'PACIENTE' && <><NavLink to="/paciente">Inicio</NavLink><NavLink to="/buscar">Buscar especialistas</NavLink><NavLink to="/citas">Mis citas</NavLink></>}
           {rol === 'ESPECIALISTA' && <><NavLink to="/especialista">Mi panel</NavLink><NavLink to="/especialista/articulos">Mis artículos</NavLink></>}
