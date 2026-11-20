@@ -2,7 +2,9 @@
 // tema (claro, oscuro o automático) y tamaño de letra.
 // El panel es un <dialog> modal: atrapa el foco, se cierra con Esc y devuelve el foco al botón.
 import { useEffect, useRef, useState } from 'react';
-import { TAMANOS, useAccesibilidad } from '../accesibilidad.jsx';
+import {
+  TAMANO_MAX, TAMANO_MIN, TAMANO_PASO, useAccesibilidad,
+} from '../accesibilidad.jsx';
 
 const TEMAS = [['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']];
 function IconoAccesibilidad() {
@@ -80,14 +82,23 @@ export default function PanelAccesibilidad() {
 
           <fieldset className="grupo-opciones">
             <legend>Tamaño de letra</legend>
-            <div className="segmentado">
-              {TAMANOS.map((t) => (
-                <label key={t} className={prefs.tamano === t ? 'sel' : ''}>
-                  <input type="radio" name="tamano" value={t} checked={prefs.tamano === t} onChange={() => cambiar('tamano', t)} />
-                  {t} %
-                </label>
-              ))}
+            <div className="deslizador">
+              <span aria-hidden="true" className="deslizador-min">A</span>
+              <input
+                type="range"
+                id="tamano-letra"
+                aria-label="Tamaño de letra"
+                min={TAMANO_MIN}
+                max={TAMANO_MAX}
+                step={TAMANO_PASO}
+                value={prefs.tamano}
+                aria-valuetext={`${prefs.tamano} %`}
+                onChange={(e) => cambiar('tamano', Number(e.target.value))}
+              />
+              <span aria-hidden="true" className="deslizador-max">A</span>
+              <output htmlFor="tamano-letra" className="deslizador-valor">{prefs.tamano} %</output>
             </div>
+            <p className="nota">De {TAMANO_MIN} % a {TAMANO_MAX} %. Usa las flechas del teclado para ajustarlo.</p>
           </fieldset>
 
           <p className="nota">Lectura en voz alta: usa el botón <strong>Escuchar</strong> en los artículos del blog y en los resultados de tus evaluaciones.</p>

@@ -533,7 +533,7 @@ sequenceDiagram
 IUHN cumple WCAG 2.1 nivel AA. Un botón fijo en todas las páginas (o **Alt + A**) abre el panel de accesibilidad, con dos ajustes:
 
 - **Tema:** Claro, Oscuro o Automático (`prefers-color-scheme`). Los colores son variables CSS en una sola hoja; el contraste del texto es de al menos 4.5:1 en todos los temas.
-- **Tamaño de letra:** 100 %, 115 %, 130 % y 150 % sobre el elemento raíz (rem), sin cortes ni desplazamiento horizontal, también en móvil.
+- **Tamaño de letra:** barra deslizante de 100 % a 200 % (pasos de 10 %, también con las flechas del teclado) sobre el elemento raíz (rem), sin cortes ni desplazamiento horizontal, también en móvil.
 - **Lectura en voz alta:** botón "Escuchar" (Web Speech API, es-MX) en los artículos del blog y en los resultados de las evaluaciones.
 - **Preferencias:** tema y tamaño se guardan en `localStorage` y, con sesión, en el perfil (tabla `preferencia_accesibilidad`), así se aplican en cualquier dispositivo. "Restablecer" vuelve a los valores por defecto.
 - **Base:** navegación completa con teclado, foco visible, enlace "Saltar al contenido", formularios con `label`, errores con `role="alert"` y `aria-describedby`, respeto a `prefers-reduced-motion` y ARIA en gráficas y calendario.

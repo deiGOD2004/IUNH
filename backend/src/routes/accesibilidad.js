@@ -10,7 +10,7 @@ const router = express.Router();
 // Valores permitidos por opción. Solo se guardan estas claves.
 const OPCIONES = {
   tema: ['claro', 'oscuro', 'auto'],
-  tamano: [100, 115, 130, 150],
+  tamano: [100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200],
 };
 
 function validar(body) {

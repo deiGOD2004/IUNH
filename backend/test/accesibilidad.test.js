@@ -35,6 +35,7 @@ test('guarda, lee y actualiza las preferencias del usuario', async () => {
 
 test('rechaza valores fuera de lo permitido', async () => {
   const auth = { Authorization: `Bearer ${token}` };
-  assert.equal((await api.put('/api/accesibilidad').set(auth).send({ tamano: 200 })).status, 400);
+  assert.equal((await api.put('/api/accesibilidad').set(auth).send({ tamano: 210 })).status, 400);
+  assert.equal((await api.put('/api/accesibilidad').set(auth).send({ tamano: 115 })).status, 400);
   assert.equal((await api.put('/api/accesibilidad').set(auth).send({ tema: 'rosa' })).status, 400);
 });

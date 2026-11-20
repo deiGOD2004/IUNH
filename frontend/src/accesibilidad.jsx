@@ -7,14 +7,18 @@ import {
 import { useAuth } from './auth.jsx';
 
 export const CLAVE = 'iuhn_accesibilidad';
-export const TAMANOS = [100, 115, 130, 150];
+// Tamaño de letra: de 100 % a 200 % en pasos de 10 %.
+export const TAMANO_MIN = 100;
+export const TAMANO_MAX = 200;
+export const TAMANO_PASO = 10;
+export const tamanoValido = (t) => Number.isInteger(t) && t >= TAMANO_MIN && t <= TAMANO_MAX && t % TAMANO_PASO === 0;
 export const PREDETERMINADAS = { tema: 'auto', tamano: 100 };
 
 function normalizar(p) {
   const r = { ...PREDETERMINADAS };
   if (!p || typeof p !== 'object') return r;
   if (['claro', 'oscuro', 'auto'].includes(p.tema)) r.tema = p.tema;
-  if (TAMANOS.includes(p.tamano)) r.tamano = p.tamano;
+  if (tamanoValido(p.tamano)) r.tamano = p.tamano;
   return r;
 }
 

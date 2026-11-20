@@ -73,7 +73,7 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 | RNF-10 | Privacidad del PEE | [CP-15](#cp-15), [CP-23](#cp-23) | Cumple |
 | A11Y-01 | Panel de accesibilidad: modo y tamaño de letra (botón fijo, Alt+A, Restablecer) | [CP-28](#cp-28) | Cumple |
 | A11Y-02 | Modo oscuro Claro/Oscuro/Automático, contraste ≥ 4.5:1 | [CP-29](#cp-29), [CP-35](#cp-35) | Cumple |
-| A11Y-03 | Tamaño de letra 100–150 % sin cortes | [CP-30](#cp-30) | Cumple |
+| A11Y-03 | Tamaño de letra de 100 a 200 % con barra deslizante, sin cortes | [CP-30](#cp-30) | Cumple |
 | A11Y-05 | Lectura en voz alta (es-MX) | [CP-32](#cp-32) | Cumple |
 | A11Y-06 | Preferencias en el dispositivo y en el perfil | [CP-33](#cp-33) | Cumple |
 | A11Y-07 | Teclado, foco visible, saltar al contenido, ARIA y errores asociados | [CP-34](#cp-34) | Cumple |
@@ -474,7 +474,7 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 **Panel de accesibilidad (modo y tamaño de letra): botón fijo, Alt+A, Esc y Restablecer** · A11Y-01 · — · Aceptación (navegador)
 
 - **Precondiciones:** Ninguna.
-- **Pasos:** 1) Revisar el botón en inicio, login, blog y Sobre la evaluación. 2) Pulsar Alt+A. 3) Elegir Oscuro y 130 %. 4) Pulsar Esc. 5) Abrir con el botón y pulsar "Restablecer".
+- **Pasos:** 1) Revisar el botón en inicio, login, blog y Sobre la evaluación. 2) Pulsar Alt+A. 3) Elegir Oscuro y mover la barra a 130 %. 4) Pulsar Esc. 5) Abrir con el botón y pulsar "Restablecer".
 - **Datos:** —
 - **Resultado esperado:** El botón está en todas las páginas; Alt+A abre un diálogo modal; Esc lo cierra; Restablecer regresa a Automático y 100 %; el panel solo tiene modo y tamaño de letra.
 - **Resultado obtenido:** El botón aparece en todas las páginas; el panel tiene solo modo (Claro, Oscuro, Automático) y tamaño de letra; Alt+A lo abre (diálogo modal), Esc lo cierra y "Restablecer" regresa a Automático y 100 %.
@@ -503,17 +503,17 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 
 ### CP-30
 
-**Tamaño de letra 100 %, 115 %, 130 % y 150 %** · A11Y-03 · — · Aceptación (navegador)
+**Tamaño de letra de 100 % a 200 % con barra deslizante** · A11Y-03 · — · Aceptación (navegador)
 
 - **Precondiciones:** Ninguna.
-- **Pasos:** 1) Aplicar cada nivel en inicio, login, blog y Sobre la evaluación. 2) Repetir en iPhone 13.
-- **Datos:** Escritorio 1280 × 860 y iPhone 13 (390 × 844).
-- **Resultado esperado:** La raíz cambia en rem (16, 18.4, 20.8 y 24 px) y no hay desplazamiento horizontal ni texto cortado.
-- **Resultado obtenido:** Raíz a 16px, 18.4px, 20.8px, 24px (16 px × nivel). Sin desplazamiento horizontal en inicio, login, blog y evaluación a ningún nivel, en escritorio y iPhone 13.
+- **Pasos:** 1) Aplicar los 11 niveles (100 % a 200 %, pasos de 10 %) en inicio, login, blog y Sobre la evaluación. 2) Repetir en iPhone 13.
+- **Datos:** Escritorio 1280 × 860 e iPhone 13 (390 × 844).
+- **Resultado esperado:** La raíz cambia en rem (16 px a 32 px) sin desplazamiento horizontal ni texto cortado.
+- **Resultado obtenido:** Raíz de 16px a 32px en 11 niveles (16 px × nivel, pasos de 10 %). Sin desplazamiento horizontal en inicio, login, blog y evaluación a ningún nivel, en escritorio y iPhone 13.
 - **Estado:** PASA
 
-![CP-30 150 escritorio](evidencias/CP-30_1_150_escritorio.png)
-![CP-30 150 movil](evidencias/CP-30_2_150_movil.png)
+![CP-30 200 escritorio](evidencias/CP-30_1_200_escritorio.png)
+![CP-30 200 movil](evidencias/CP-30_2_200_movil.png)
 
 ### CP-32
 
@@ -534,10 +534,10 @@ CONCURRENCIA=100 npm run estres             # RNF-01 y RNF-09
 **Preferencias en el dispositivo y en el perfil** · A11Y-06 · — · Aceptación (navegador) + BD
 
 - **Precondiciones:** Paciente del CP-01.
-- **Pasos:** 1) Iniciar sesión, elegir Oscuro y 115 %. 2) Iniciar sesión en otro navegador sin datos locales. 3) Consultar la tabla preferencia_accesibilidad.
+- **Pasos:** 1) Iniciar sesión, elegir Oscuro y mover la barra a 120 %. 2) Iniciar sesión en otro navegador sin datos locales. 3) Consultar la tabla preferencia_accesibilidad.
 - **Datos:** —
 - **Resultado esperado:** Las preferencias se guardan en localStorage y en el perfil (migración 009) y se aplican en el otro dispositivo.
-- **Resultado obtenido:** En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (data-tema=oscuro, 115 %). Tabla preferencia_accesibilidad (migración 009).
+- **Resultado obtenido:** En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (data-tema=oscuro, 120 %). Tabla preferencia_accesibilidad (migración 009).
 - **Estado:** PASA
 
 ![CP-33 guardado en perfil](evidencias/CP-33_1_guardado_en_perfil.png)

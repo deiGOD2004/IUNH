@@ -614,7 +614,8 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await panel.waitFor();
     await shot(p, '2_panel_abierto_alt_a');
     await panel.getByText('Oscuro', { exact: true }).click();
-    await panel.getByText('130 %').click();
+    await panel.getByLabel('Tamaño de letra').fill('130');
+    esperar((await p.evaluate(() => document.documentElement.style.fontSize)) === '130%', 'la barra no cambió el tamaño');
     esperar(await panel.getByText('Más opciones').count() === 0, 'el panel solo debe tener modo y tamaño de letra');
     await shot(p, '3_opciones_cambiadas');
     await p.keyboard.press('Escape');
@@ -656,12 +657,12 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await p.context().close();
   });
 
-  await caso('CP-30', 'Tamaño de letra 100 %, 115 %, 130 % y 150 % sin cortes, también en móvil', async ({ shot, obs }) => {
+  await caso('CP-30', 'Tamaño de letra de 100 % a 200 % con barra deslizante, sin cortes, también en móvil', async ({ shot, obs }) => {
     const res = [];
     for (const movil of [false, true]) {
       const ctx = movil ? await browser.newContext({ ...devices['iPhone 13'], locale: 'es-MX', timezoneId: 'America/Mexico_City' }) : null;
       const p = movil ? await ctx.newPage() : await nuevaPagina();
-      for (const tamano of [100, 115, 130, 150]) {
+      for (const tamano of [100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200]) {
         for (const ruta of ['/', '/login', '/blog', '/evaluacion/acerca']) {
           await p.goto(WEB + ruta); await prefsEn(p, { tema: 'claro', tamano });
           const raiz = await p.evaluate(() => getComputedStyle(document.documentElement).fontSize);
@@ -669,11 +670,11 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
           esperar(d <= 0, `desborde de ${d}px en ${ruta} a ${tamano} %${movil ? ' (móvil)' : ''}`);
           res.push(raiz);
         }
-        if (tamano === 150) { await p.goto(WEB + '/'); await prefsEn(p, { tema: 'claro', tamano }); await shot(p, movil ? '2_150_movil' : '1_150_escritorio', { completa: true }); }
+        if (tamano === 200) { await p.goto(WEB + '/'); await prefsEn(p, { tema: 'claro', tamano }); await shot(p, movil ? '2_200_movil' : '1_200_escritorio', { completa: true }); }
       }
       await p.context().close();
     }
-    obs.push(`Raíz a ${[...new Set(res)].join(', ')} (16 px × nivel). Sin desplazamiento horizontal en inicio, login, blog y evaluación a ningún nivel, en escritorio y iPhone 13.`);
+    obs.push(`Raíz de ${res[0]} a ${res.at(-1)} en 11 niveles (16 px × nivel, pasos de 10 %). Sin desplazamiento horizontal en inicio, login, blog y evaluación a ningún nivel, en escritorio y iPhone 13.`);
   });
 
   await caso('CP-32', 'Lectura en voz alta (Web Speech API, es-MX) en artículos y resultados', async ({ shot, obs }) => {
@@ -711,7 +712,7 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await p.keyboard.press('Alt+KeyA');
     const panel = p.getByRole('dialog', { name: 'Accesibilidad' });
     await panel.getByText('Oscuro', { exact: true }).click();
-    await panel.getByText('115 %').click();
+    await panel.getByLabel('Tamaño de letra').fill('120');
     await panel.getByText('Guardado en tu perfil').waitFor();
     await shot(p, '1_guardado_en_perfil');
     await p.context().close();
@@ -720,12 +721,12 @@ const esperar = (cond, msg) => { if (!cond) throw new Error(msg); };
     await p2.waitForURL('**/paciente');
     await p2.waitForFunction(() => document.documentElement.dataset.tema === 'oscuro');
     const attrs = await atributos(p2);
-    esperar(attrs.includes('data-tema=oscuro') && (await p2.evaluate(() => document.documentElement.style.fontSize)) === '115%', 'no se aplicaron las preferencias del perfil');
+    esperar(attrs.includes('data-tema=oscuro') && (await p2.evaluate(() => document.documentElement.style.fontSize)) === '120%', 'no se aplicaron las preferencias del perfil');
     await shot(p2, '2_otro_dispositivo');
     const sal = execFileSync('psql', [process.env.DATABASE_URL, '-c',
       `SELECT u.correo, p.preferencias, p.fecha_actualizacion FROM preferencia_accesibilidad p JOIN usuario u ON u.id = p.usuario_id WHERE u.correo = '${pacienteCorreo}';`], { encoding: 'utf8' });
     await terminal(shot, '3_psql_preferencias', '$ psql iuhn -c "SELECT … FROM preferencia_accesibilidad …"', sal);
-    obs.push(`En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (${attrs}, 115 %). Tabla preferencia_accesibilidad (migración 009).`);
+    obs.push(`En otro navegador sin datos locales, al iniciar sesión se aplican las preferencias del perfil (${attrs}, 120 %). Tabla preferencia_accesibilidad (migración 009).`);
     await p2.context().close();
   });
 
