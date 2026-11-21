@@ -10,7 +10,11 @@ export async function api(ruta, { method = 'GET', body, token } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Ocurrió un error');
+  if (!res.ok) {
+    const error = new Error(data.error || 'Ocurrió un error');
+    error.status = res.status;
+    throw error;
+  }
   return data;
 }
 

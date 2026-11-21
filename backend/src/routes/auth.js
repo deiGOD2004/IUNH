@@ -1,14 +1,17 @@
-// CU-01 Registrarse e iniciar sesión (paciente con consentimiento expreso).
-// También registra al especialista, que es el inicio de CU-03.
+// CU-01 Registrarse e iniciar sesión.
+// Las credenciales viven en Supabase Auth; la tabla usuario guarda el perfil,
+// el rol y el vínculo auth_user_id. El registro crea ambos lados y el login
+// devuelve el access token de Supabase más el perfil de la base de datos.
 const express = require('express');
-const bcrypt = require('bcryptjs');
 const { query, tx, SQL_ROL } = require('../db');
 const { HttpError } = require('../errors');
-const { firmar, requireAuth } = require('../middleware/auth');
+const { requireAuth } = require('../middleware/auth');
+const {
+  crearUsuarioAuth, iniciarSesion, eliminarUsuarioAuth,
+} = require('../services/authProvider');
 
 const router = express.Router();
 const VERSION_AVISO = '1.0';
-const RONDAS_BCRYPT = 10; // RNF-03
 
 const correoValido = (c) => typeof c === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
 
@@ -30,14 +33,32 @@ function edad(fechaNacimiento) {
   return e;
 }
 
-async function crearUsuario(client, { nombre, correo, contrasena }, rol) {
-  const hash = await bcrypt.hash(contrasena, RONDAS_BCRYPT);
+async function insertarUsuario(client, { nombre, correo, authId, hash }, rol) {
   const { rows } = await client.query(
-    `INSERT INTO usuario (nombre, correo, contrasena_hash, fecha_registro, estado_cuenta)
-     VALUES ($1, lower($2), $3, now(), 'ACTIVA') RETURNING id, nombre, correo`,
-    [nombre.trim(), correo, hash],
+    `INSERT INTO usuario (nombre, correo, contrasena_hash, auth_user_id, fecha_registro, estado_cuenta)
+     VALUES ($1, lower($2), $3, $4, now(), 'ACTIVA') RETURNING id, nombre, correo`,
+    [String(nombre).trim(), correo, hash || null, authId || null],
   );
   return { ...rows[0], rol };
+}
+
+function respuestaSesion(sesion, usuario) {
+  return {
+    token: sesion.accessToken,
+    refresh_token: sesion.refreshToken,
+    expires_at: sesion.expiresAt,
+    usuario,
+  };
+}
+
+function traducirError(err) {
+  if (err.code === '23505' && err.constraint === 'usuario_correo_key') {
+    return new HttpError(409, 'Ya existe una cuenta con ese correo');
+  }
+  if (err.code === '23505' && err.constraint === 'especialista_cedula_profesional_key') {
+    return new HttpError(409, 'Esa cédula ya está registrada');
+  }
+  return err;
 }
 
 router.get('/aviso-privacidad', (req, res) => {
@@ -59,21 +80,29 @@ router.post('/registro/paciente', async (req, res, next) => {
     if (acepta !== true) {
       throw new HttpError(400, 'Debes aceptar el aviso de privacidad para tratar tus datos de salud');
     }
-    const usuario = await tx(async (c) => {
-      const u = await crearUsuario(c, req.body, 'PACIENTE');
-      await c.query('INSERT INTO paciente (usuario_id, fecha_nacimiento) VALUES ($1, $2)', [u.id, fechaNacimiento]);
-      await c.query(
-        'INSERT INTO consentimiento_datos_salud (paciente_id, fecha_otorgado, version, vigente) VALUES ($1, now(), $2, true)',
-        [u.id, VERSION_AVISO],
-      );
-      return u;
-    });
-    res.status(201).json({ token: firmar(usuario), usuario });
-  } catch (err) {
-    if (err.code === '23505' && err.constraint === 'usuario_correo_key') {
-      return next(new HttpError(409, 'Ya existe una cuenta con ese correo'));
+
+    const auth = await crearUsuarioAuth({ ...req.body, rol: 'PACIENTE' });
+    let usuario;
+    try {
+      usuario = await tx(async (c) => {
+        const u = await insertarUsuario(c, { ...req.body, ...auth }, 'PACIENTE');
+        await c.query('INSERT INTO paciente (usuario_id, fecha_nacimiento) VALUES ($1, $2)', [u.id, fechaNacimiento]);
+        await c.query(
+          'INSERT INTO consentimiento_datos_salud (paciente_id, fecha_otorgado, version, vigente) VALUES ($1, now(), $2, true)',
+          [u.id, VERSION_AVISO],
+        );
+        return u;
+      });
+    } catch (err) {
+      // Si el perfil no se pudo guardar, no dejamos una cuenta huérfana en Auth.
+      if (auth.authId) await eliminarUsuarioAuth(auth.authId).catch(() => {});
+      throw err;
     }
-    return next(err);
+
+    const sesion = await iniciarSesion({ correo: req.body.correo, contrasena: req.body.contrasena });
+    res.status(201).json(respuestaSesion(sesion, usuario));
+  } catch (err) {
+    return next(traducirError(err));
   }
 });
 
@@ -87,54 +116,73 @@ router.post('/registro/especialista', async (req, res, next) => {
     if (!['EN_LINEA', 'PRESENCIAL', 'AMBAS'].includes(modalidad)) throw new HttpError(400, 'Modalidad inválida');
     if (!(Number(tarifa) >= 0)) throw new HttpError(400, 'Tarifa inválida');
     if (!Array.isArray(enfoques) || enfoques.length === 0) throw new HttpError(400, 'Selecciona al menos un enfoque');
+    const idsEnfoque = [...new Set(enfoques.map(Number))];
+    if (idsEnfoque.some((n) => !Number.isInteger(n))) throw new HttpError(400, 'Enfoque inválido');
 
-    const usuario = await tx(async (c) => {
-      const u = await crearUsuario(c, req.body, 'ESPECIALISTA');
-      await c.query(
-        `INSERT INTO especialista (usuario_id, cedula_profesional, modalidad, tarifa, tarifa_social, zona_horaria)
-         VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City')`,
-        [u.id, String(cedula), modalidad, tarifa, Boolean(tarifaSocial)],
-      );
-      for (const enfoqueId of enfoques) {
-        await c.query('INSERT INTO especialista_enfoque (especialista_id, enfoque_id) VALUES ($1, $2)', [u.id, enfoqueId]);
-      }
-      return u;
-    });
-    res.status(201).json({ token: firmar(usuario), usuario });
+    const auth = await crearUsuarioAuth({ ...req.body, rol: 'ESPECIALISTA' });
+    let usuario;
+    try {
+      usuario = await tx(async (c) => {
+        const u = await insertarUsuario(c, { ...req.body, ...auth }, 'ESPECIALISTA');
+        await c.query(
+          `INSERT INTO especialista (usuario_id, cedula_profesional, modalidad, tarifa, tarifa_social, zona_horaria)
+           VALUES ($1, $2, $3, $4, $5, 'America/Mexico_City')`,
+          [u.id, String(cedula), modalidad, tarifa, Boolean(tarifaSocial)],
+        );
+        for (const enfoqueId of idsEnfoque) {
+          await c.query('INSERT INTO especialista_enfoque (especialista_id, enfoque_id) VALUES ($1, $2)', [u.id, enfoqueId]);
+        }
+        return u;
+      });
+    } catch (err) {
+      if (auth.authId) await eliminarUsuarioAuth(auth.authId).catch(() => {});
+      throw err;
+    }
+
+    const sesion = await iniciarSesion({ correo: req.body.correo, contrasena: req.body.contrasena });
+    res.status(201).json(respuestaSesion(sesion, usuario));
   } catch (err) {
-    if (err.code === '23505' && err.constraint === 'usuario_correo_key') {
-      return next(new HttpError(409, 'Ya existe una cuenta con ese correo'));
-    }
-    if (err.code === '23505' && err.constraint === 'especialista_cedula_profesional_key') {
-      return next(new HttpError(409, 'Esa cédula ya está registrada'));
-    }
-    return next(err);
+    return next(traducirError(err));
   }
 });
 
 router.post('/login', async (req, res, next) => {
   try {
     const { correo, contrasena } = req.body;
+    if (!correoValido(correo)) throw new HttpError(400, 'Correo inválido');
+    if (typeof contrasena !== 'string' || !contrasena) throw new HttpError(400, 'La contraseña es obligatoria');
+
+    const sesion = await iniciarSesion({ correo, contrasena });
+    const columna = sesion.authId ? 'u.auth_user_id' : 'u.id';
+    const valor = sesion.authId || sesion.usuarioId;
     const { rows } = await query(
-      `SELECT u.id, u.nombre, u.correo, u.contrasena_hash, u.estado_cuenta, ${SQL_ROL} AS rol
-       FROM usuario u WHERE u.correo = lower($1)`,
-      [correo || ''],
+      `SELECT u.id, u.nombre, u.correo, u.estado_cuenta, ${SQL_ROL} AS rol
+       FROM usuario u WHERE ${columna} = $1`,
+      [valor],
     );
     const u = rows[0];
-    if (!u || !(await bcrypt.compare(contrasena || '', u.contrasena_hash))) {
-      throw new HttpError(401, 'Correo o contraseña incorrectos');
-    }
+    if (!u) throw new HttpError(401, 'Correo o contraseña incorrectos');
     if (u.estado_cuenta !== 'ACTIVA') throw new HttpError(403, 'Tu cuenta está suspendida o bloqueada');
-    const usuario = { id: u.id, nombre: u.nombre, correo: u.correo, rol: u.rol };
-    res.json({ token: firmar(usuario), usuario });
-  } catch (err) { next(err); }
+
+    res.json(respuestaSesion(sesion, {
+      id: u.id, nombre: u.nombre, correo: u.correo, rol: u.rol,
+    }));
+  } catch (err) {
+    return next(err);
+  }
 });
 
 router.get('/yo', requireAuth, async (req, res, next) => {
   try {
-    const { rows } = await query(`SELECT u.id, u.nombre, u.correo, ${SQL_ROL} AS rol FROM usuario u WHERE u.id = $1`, [req.usuario.id]);
+    const { rows } = await query(
+      `SELECT u.id, u.nombre, u.correo, ${SQL_ROL} AS rol FROM usuario u WHERE u.id = $1`,
+      [req.usuario.id],
+    );
+    if (!rows[0]) throw new HttpError(404, 'Usuario no encontrado');
     res.json(rows[0]);
-  } catch (err) { next(err); }
+  } catch (err) {
+    return next(err);
+  }
 });
 
 module.exports = router;

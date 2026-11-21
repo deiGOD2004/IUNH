@@ -9,8 +9,11 @@ export default function InicioPaciente() {
   useEffect(() => { llamar('/evaluaciones/mias').then(setEvals).catch(() => {}); }, []);
   return (
     <section>
-      <h2>Hola, {usuario.nombre.split(' ')[0]}</h2>
-      <Link className="boton" to="/evaluacion">Contestar evaluación</Link>
+      <div className="tarjeta bienvenida">
+        <h2>Hola, {usuario.nombre.split(' ')[0]}</h2>
+        <p className="nota">¿Cómo te sientes hoy? Puedes repetir la evaluación cuando quieras.</p>
+        <Link className="boton" to="/evaluacion">Contestar evaluación</Link>
+      </div>
       <h3>Mis evaluaciones</h3>
       {evals.length === 0 ? <p className="nota">Aún no tienes evaluaciones.</p> : (
         <ul className="lista">

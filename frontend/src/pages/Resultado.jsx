@@ -28,7 +28,7 @@ export default function Resultado() {
         <div className="rejilla">
           {recs.map((r) => (
             <article key={r.especialista_id} className="tarjeta especialista">
-              <div className="pct">{Number(r.compatibilidad_pct).toFixed(0)}%</div>
+              <div className="pct" style={{ '--p': Math.round(Number(r.compatibilidad_pct)) }}>{Number(r.compatibilidad_pct).toFixed(0)}%</div>
               <h4>{r.posicion}. {r.nombre}</h4>
               <p>{MODALIDAD[r.modalidad]} · {dinero(r.tarifa)} {r.tarifa_social && <span className="etiqueta">Tarifa social</span>}</p>
               <p className="nota">{r.enfoques.join(', ')}</p>
