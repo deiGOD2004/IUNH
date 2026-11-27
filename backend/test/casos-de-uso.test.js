@@ -1,6 +1,9 @@
 // Pruebas de aceptación de los 5 casos de uso (diagramas de secuencia) contra una BD real.
 // Requiere DATABASE_URL apuntando a una base de pruebas (se borra y se vuelve a crear).
 process.env.NODE_ENV = 'test';
+// Las pruebas de aceptación usan el proveedor local (bcrypt + JWT) para no
+// depender de Supabase Auth ni de la red. El camino Supabase se prueba aparte.
+process.env.AUTH_PROVIDER = 'local';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
@@ -40,6 +43,16 @@ test('CU-01 registro de paciente exige consentimiento y mayoría de edad', async
   tPaciente = r.body.token;
   r = await api.post('/api/auth/login').send({ correo: 'ana@prueba.mx', contrasena: 'mala' });
   assert.equal(r.status, 401);
+});
+
+test('RNF-10 una cuenta suspendida no puede seguir usando su token', async () => {
+  const { rows } = await pool.query("SELECT id FROM usuario WHERE correo = 'ana@prueba.mx'");
+  await pool.query("UPDATE usuario SET estado_cuenta = 'SUSPENDIDA' WHERE id = $1", [rows[0].id]);
+  let r = await api.get('/api/auth/yo').set(auth(tPaciente));
+  assert.equal(r.status, 403, 'la validación contra la BD debe rechazar la cuenta suspendida');
+  await pool.query("UPDATE usuario SET estado_cuenta = 'ACTIVA' WHERE id = $1", [rows[0].id]);
+  r = await api.get('/api/auth/yo').set(auth(tPaciente));
+  assert.equal(r.status, 200);
 });
 
 test('CU-02 evaluación de 3 pasos calcula puntajes y nivel orientativo', async () => {

@@ -278,3 +278,42 @@ img { max-width: 100%; }
 .fila select, .fila input { max-width: 100%; }
 .fila > label { min-width: 0; max-width: 100%; }
 .criterios { margin: .25rem 0 .75rem; padding-left: 1.25rem; font-size: .9rem; color: var(--gris); }
+
+/* ===== Diseño de acceso y portada (rama gian-dev) =====
+   Tokens que usan components/auth.css, derivados de los del tema para que
+   respeten el modo oscuro y el alto contraste. */
+:root {
+  --verde-hondo: color-mix(in srgb, var(--verde) 78%, var(--texto));
+  --verde-medio: color-mix(in srgb, var(--verde) 80%, var(--superficie));
+  --menta: color-mix(in srgb, var(--verde-claro) 50%, var(--superficie));
+  --linea: var(--borde);
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+.portada { position: relative; isolation: isolate; }
+.portada-halo {
+  position: absolute; left: 50%; top: -60px; width: 620px; height: 620px; max-width: 100vw;
+  transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--verde) 17%, transparent) 0%, transparent 66%);
+  z-index: -1; pointer-events: none; animation: halo 9s ease-in-out infinite;
+}
+@keyframes halo {
+  0%, 100% { transform: translateX(-50%) scale(.96); }
+  50% { transform: translateX(-50%) scale(1.04); }
+}
+.portada-lead { font-size: 1.12rem; color: var(--gris); max-width: 50ch; margin: 0 auto 28px; }
+.portada-pasos {
+  list-style: none; padding: 0; margin: 40px auto 24px; max-width: 840px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: paso; text-align: left;
+}
+.portada-pasos li {
+  counter-increment: paso; background: var(--superficie); border: var(--ancho-borde) solid var(--borde);
+  border-radius: 12px; padding: 20px 18px; box-shadow: var(--sombra);
+}
+.portada-pasos li::before {
+  content: counter(paso); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--verde-claro); color: var(--verde); font-weight: 700; margin-bottom: 12px;
+}
+.portada-pasos strong { display: block; color: var(--verde); margin-bottom: 6px; }
+.portada-pasos span { color: var(--gris); font-size: .92rem; }
+@media (max-width: 760px) { .portada-pasos { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .portada-halo { animation: none; } }

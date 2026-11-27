@@ -64,7 +64,8 @@ Table usuario {
   id integer [pk, increment]
   nombre varchar(120) [not null]
   correo varchar(255) [not null, unique]
-  contrasena_hash varchar(255) [not null]
+  contrasena_hash varchar(255)
+  auth_user_id uuid [unique, note: 'auth.users.id de Supabase']
   fecha_registro timestamp [not null]
   estado_cuenta estado_cuenta_t [not null]
 }

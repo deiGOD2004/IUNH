@@ -346,7 +346,7 @@ flowchart LR
       UI[React 18 + Vite<br/>React Router]
     end
     subgraph API[API REST · Node.js + Express]
-      AUTH[Auth JWT<br/>+ roles]
+      AUTH[Supabase Auth<br/>+ roles]
       R1[auth]
       R2[evaluaciones]
       R3[verificacion]
@@ -358,7 +358,7 @@ flowchart LR
       S3[[verificacion SEP]]
       S4[[correo]]
     end
-    DB[(PostgreSQL 16<br/>16 tablas · 9 enums)]
+    DB[(PostgreSQL · Supabase<br/>16 tablas · 9 enums)]
     SMTP[(SMTP)]
 
     UI -- HTTPS / JSON --> AUTH
@@ -374,8 +374,8 @@ flowchart LR
 |---|---|---|
 | Interfaz | React 18 + Vite | Arranque rápido, componentes simples, despliegue estático gratuito |
 | API | Node.js + Express | Mismo lenguaje en todo el stack, ecosistema maduro, curva baja para el equipo |
-| Datos | PostgreSQL 16 | Transacciones, bloqueo por fila, índices parciales y restricciones de exclusión |
-| Autenticación | JWT + bcrypt | Sesión sin estado, contraseñas con hash adaptativo (RNF-03) |
+| Datos | PostgreSQL en Supabase | Transacciones, bloqueo por fila, índices y respaldo gestionado |
+| Autenticación | Supabase Auth + JWT | Las contraseñas las gestiona Supabase; el backend valida el token y el estado de la cuenta contra la base en cada petición (RNF-03, RNF-10) |
 | Correo | Nodemailer | SMTP en producción; en desarrollo los correos se escriben en la consola |
 | Pruebas | node:test + Supertest | Sin dependencias pesadas; pruebas contra una base real |
 
@@ -451,7 +451,7 @@ Errores en JSON `{ "error": "..." }` con códigos 400, 401, 403, 404 y 409. Las 
 
 | Tabla | Propósito | Columnas principales |
 |---|---|---|
-| usuario | Cuenta de cualquier rol | nombre, correo (único), contrasena_hash, fecha_registro, estado_cuenta |
+| usuario | Cuenta de cualquier rol | nombre, correo (único), auth_user_id (vínculo con Supabase Auth), contrasena_hash (solo modo local), fecha_registro, estado_cuenta |
 | paciente | Datos del paciente | fecha_nacimiento |
 | especialista | Perfil profesional | cedula_profesional (única), modalidad, tarifa, tarifa_social, zona_horaria |
 | administrador | Cuenta de revisión | — |
@@ -522,7 +522,7 @@ sequenceDiagram
 
 ## Seguridad, privacidad y ética
 
-- Contraseñas con **bcrypt** (RNF-03); nunca se guardan ni se devuelven en texto plano.
+- Contraseñas gestionadas por **Supabase Auth** (RNF-03); el backend nunca las recibe ni las almacena. En cada petición valida el access token con Supabase y vuelve a consultar la cuenta en la base para comprobar que existe y está ACTIVA.
 - **Autorización por rol** en cada endpoint (RNF-10). Las respuestas de una evaluación solo las ven el paciente y el especialista con quien tiene una cita activa; cualquier otro recibe 403. Hay una prueba que lo verifica.
 - **Consentimiento obligatorio y revocable:** sin consentimiento vigente, la API no guarda datos de salud.
 - **Validación en la API y en la base:** la API valida cada entrada y los errores de PostgreSQL se traducen a respuestas HTTP claras (409, 400) sin exponer detalles internos.
@@ -551,6 +551,7 @@ cd backend && npm test
 | Prueba | Qué comprueba |
 |---|---|
 | CU-01 Registro | Consentimiento obligatorio, mayoría de edad, correo duplicado (409), hash bcrypt, login |
+| RNF-10 Sesión | Una cuenta suspendida recibe 403 aunque su token siga vigente: el estado se consulta en la BD |
 | CU-02 Evaluación | CESD-7 con ítem invertido, GAD-7, nivel orientativo y 15 respuestas guardadas |
 | CU-02 Riesgo | Interrumpe sin pedir el GAD-7 y devuelve la alerta |
 | CU-02 Consentimiento | Sin consentimiento vigente responde 403 y no guarda nada |
@@ -662,17 +663,19 @@ docker compose up -d
 
 # 2. API
 cd backend
-cp .env.example .env            # ajusta DATABASE_URL y JWT_SECRET
+cp .env.example .env            # DATABASE_URL, SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY
 npm install
-npm run db:init                 # crea el esquema (borra el anterior)
+npm run db:init                 # crea el esquema (borra el anterior; no lo uses en producción)
 npm run db:seed                 # datos de demostración
 npm run db:cuentas-prueba       # administrador único + especialista de prueba (variables ADMIN_* y ESPECIALISTA_PRUEBA_*)
 npm run db:articulo-prueba      # 1 artículo de prueba publicado en el blog
 npm run db:articulos-blog       # 3 artículos completos del Equipo editorial IUHN (idempotente)
+npm run db:migrar-auth          # crea/vincula las cuentas demo en Supabase Auth
 npm run dev                     # http://localhost:3000
 
 # 3. Frontend (otra terminal)
 cd frontend
+cp .env.example .env            # VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY
 npm install
 npm run dev                     # http://localhost:5173
 ```
@@ -685,7 +688,24 @@ Variables opcionales: `SEP_CONSULTA_URL` (servicio de consulta de cédulas: `GET
 
 ### Despliegue en Render
 
-El repositorio trae `render.yaml` (un servicio web con API + frontend y PostgreSQL 16). Pasos en [docs/despliegue-render.md](docs/despliegue-render.md).
+El repositorio trae `render.yaml` (un servicio web con API + frontend; la base y la autenticación están en Supabase). Pasos en [docs/despliegue-render.md](docs/despliegue-render.md).
+
+Variables del servicio en Render (los valores se capturan en el panel, nunca en el repositorio):
+
+| Variable | Valor |
+|---|---|
+| `DATABASE_URL` | Cadena de conexión del pooler de Supabase (Project Settings > Database) |
+| `DATABASE_SSL` | `true` |
+| `AUTH_PROVIDER` | `supabase` |
+| `SUPABASE_URL` | URL del proyecto (Project Settings > API) |
+| `SUPABASE_ANON_KEY` | Clave publishable/anon |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secret/service role (solo backend) |
+| `VITE_SUPABASE_URL` | Igual que `SUPABASE_URL` (la usa el build del frontend) |
+| `VITE_SUPABASE_ANON_KEY` | Igual que `SUPABASE_ANON_KEY` |
+| `JWT_SECRET` | Generada por Render (solo se usa en modo local) |
+| `CORS_ORIGIN` | URL pública del servicio |
+
+Al arrancar, `db:preparar` aplica las migraciones pendientes (incluida `010_auth_supabase.sql`) y, si están las variables `ADMIN_*` y `ESPECIALISTA_PRUEBA_*`, crea esas cuentas y las vincula con Supabase Auth. Las pruebas y CI usan `AUTH_PROVIDER=local` (bcrypt + JWT) para no depender de la red.
 
 Cuentas de demostración (contraseña `Iuhn2026!`; nombres y cédulas ficticios):
 

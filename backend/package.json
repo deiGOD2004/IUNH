@@ -13,10 +13,12 @@
     "db:cuentas-prueba": "node src/scripts/crearCuentasPrueba.js",
     "db:articulo-prueba": "node src/scripts/crearArticuloPrueba.js",
     "db:articulos-blog": "node src/scripts/crearArticulosBlog.js",
-    "test": "SEP_LEER_QR=0 node --test --test-concurrency=1 test/*.test.js",
+    "db:migrar-auth": "node src/scripts/migrarAuth.js",
+    "test": "AUTH_PROVIDER=local SEP_LEER_QR=0 node --test --test-concurrency=1 test/*.test.js",
     "estres": "node src/scripts/estres.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "bcryptjs": "2.4.3",
     "cors": "2.8.5",
     "dotenv": "16.4.5",

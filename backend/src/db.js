@@ -1,10 +1,20 @@
 const { Pool, types } = require('pg');
 
-// La BD usa "timestamp" (sin zona horaria). Todas las fechas se guardan en UTC:
-// la sesión trabaja en UTC y los valores se leen como UTC.
 types.setTypeParser(1114, (v) => new Date(`${v.replace(' ', 'T')}Z`));
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' });
+// Supabase exige SSL; el PostgreSQL de Docker/pruebas en local no lo ofrece.
+// DATABASE_SSL=true/false fuerza el valor; si no está definido se detecta por host.
+const urlBd = process.env.DATABASE_URL || '';
+const esLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(urlBd);
+const usarSsl = process.env.DATABASE_SSL
+  ? process.env.DATABASE_SSL === 'true'
+  : !esLocal;
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  options: '-c timezone=UTC',
+  ssl: usarSsl ? { rejectUnauthorized: false } : false,
+});
 
 // Ejecuta fn(client) dentro de una transacción.
 async function tx(fn) {

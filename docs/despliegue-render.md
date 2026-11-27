@@ -2,6 +2,8 @@
 
 IUHN se despliega como **un solo servicio web** (la API de Express también entrega el frontend compilado) y **una base de datos PostgreSQL 16**. Al compartir dominio no hace falta configurar CORS ni `VITE_API_BASE`.
 
+> **Desde la integración con Supabase:** la base de datos y la autenticación viven en Supabase. En el servicio web, `DATABASE_URL` es la cadena del pooler de Supabase (no la de `iuhn-db`) y además se capturan `DATABASE_SSL=true`, `AUTH_PROVIDER=supabase`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. Ver la tabla de variables en el README.
+
 ## Opción A: Blueprint (recomendada)
 
 1. Fusiona el código en `main` (o elige la rama en el paso 3).
