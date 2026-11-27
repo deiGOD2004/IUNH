@@ -46,19 +46,26 @@ router.get('/:id/horarios', requireAuth, async (req, res, next) => {
 // El especialista publica su disponibilidad. La API valida rango y traslapes.
 router.post('/yo/horarios', requireAuth, requireRol('ESPECIALISTA'), async (req, res, next) => {
   try {
-    const inicio = new Date(req.body.inicio);
-    const fin = new Date(req.body.fin);
-    if (Number.isNaN(inicio.getTime()) || Number.isNaN(fin.getTime())) throw new HttpError(400, 'Indica inicio y fin');
-    if (fin <= inicio) throw new HttpError(400, 'El fin debe ser posterior al inicio');
-    if (inicio <= new Date()) throw new HttpError(400, 'El horario debe ser futuro');
+    // Recibimos strings ISO con offset: "2026-12-02T08:00:00-06:00"
+    const inicio = req.body.inicio;
+    const fin = req.body.fin;
+    
+    if (!inicio || !fin) throw new HttpError(400, 'Indica inicio y fin');
+    
+    // Validar que sea futuro
+    if (new Date(inicio) <= new Date()) throw new HttpError(400, 'El horario debe ser futuro');
+    if (new Date(fin) <= new Date(inicio)) throw new HttpError(400, 'El fin debe ser posterior al inicio');
+
     const horario = await tx(async (c) => {
-      // Serializa las altas del mismo especialista para que dos peticiones no se encimen.
       await c.query('SELECT 1 FROM especialista WHERE usuario_id = $1 FOR UPDATE', [req.usuario.id]);
+      
       const { rowCount } = await c.query(
         'SELECT 1 FROM horario WHERE especialista_id = $1 AND inicio < $3 AND fin > $2',
         [req.usuario.id, inicio, fin],
       );
       if (rowCount) throw new HttpError(409, 'El horario se traslapa con otro existente');
+      
+      // Insertar directamente. PostgreSQL (con TIMESTAMPTZ) convertirá a UTC automáticamente.
       const { rows } = await c.query(
         "INSERT INTO horario (especialista_id, inicio, fin, estado) VALUES ($1, $2, $3, 'LIBRE') RETURNING *",
         [req.usuario.id, inicio, fin],

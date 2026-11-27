@@ -39,10 +39,24 @@ export default function PanelEspecialista() {
 
   const enviarSolicitud = intentar(() => llamar('/verificacion/solicitudes', { method: 'POST', body: sol }));
   const agregarHorario = intentar(() => {
-    const inicio = new Date(h.inicio);
-    const fin = new Date(inicio.getTime() + h.duracion * 60000);
-    return llamar('/especialistas/yo/horarios', { method: 'POST', body: { inicio: inicio.toISOString(), fin: fin.toISOString() } });
+  // h.inicio es "2026-12-02T08:00"
+  // Forzamos la interpretación como hora de México (UTC-6)
+  // Construimos el string ISO con el offset -06:00
+  const inicioStr = `${h.inicio}:00-06:00`; // "2026-12-02T08:00:00-06:00"
+  
+  // Calcular fin sumando duración
+  const [fechaStr, horaStr] = h.inicio.split('T');
+  const [hh, mm] = horaStr.split(':').map(Number);
+  const totalMin = hh * 60 + mm + h.duracion;
+  const finHora = String(Math.floor(totalMin / 60) % 24).padStart(2, '0');
+  const finMin = String(totalMin % 60).padStart(2, '0');
+  const finStr = `${fechaStr}T${finHora}:${finMin}:00-06:00`;
+
+  return llamar('/especialistas/yo/horarios', { 
+    method: 'POST', 
+    body: { inicio: inicioStr, fin: finStr } 
   });
+});
   const confirmar = (c) => intentar(() => llamar(`/citas/${c.id}/confirmar`, { method: 'PATCH' }))();
 
   return (

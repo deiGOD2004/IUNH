@@ -10,8 +10,11 @@ const { enviarCorreo } = require('../services/correo');
 const router = express.Router();
 router.use(requireAuth);
 
-const fmt = (d, tz) => new Date(d).toLocaleString('es-MX', { timeZone: tz, dateStyle: 'full', timeStyle: 'short' });
-
+const fmt = (d, tz) => new Date(d).toLocaleString('es-MX', { 
+  timeZone: tz || 'America/Mexico_City', 
+  dateStyle: 'full', 
+  timeStyle: 'short' 
+});
 router.post('/', requireRol('PACIENTE'), async (req, res, next) => {
   try {
     const horarioId = Number(req.body.horario_id);

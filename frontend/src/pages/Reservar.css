@@ -1,0 +1,72 @@
+.reservar-header { margin-bottom: .75rem; }
+.reservar-header .nota { color: #666; font-size: .9rem; margin: .25rem 0 0; }
+
+.dias { display: flex; flex-direction: column; gap: 1.25rem; }
+.dia-titulo {
+  font-size: .95rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: #374151;
+  margin: 0 0 .5rem;
+  padding-bottom: .35rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.horarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: .5rem;
+}
+
+.horario {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: .55rem .75rem;
+  border: 1px solid #d1d5db;
+  border-radius: .6rem;
+  background: #fff;
+  color: #1f2937;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .05s;
+}
+.horario:hover:not(:disabled) { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+.horario:active:not(:disabled) { transform: scale(.98); }
+.horario:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.horario:disabled { opacity: .55; cursor: not-allowed; }
+
+.horario--cargando { background: #eff6ff; border-color: #3b82f6; }
+
+.horario__spinner {
+  width: 12px; height: 12px;
+  border: 2px solid #3b82f6;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Skeleton */
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: .5rem;
+}
+.skeleton-chip {
+  height: 38px;
+  border-radius: .6rem;
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 37%, #f3f4f6 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* Accesibilidad */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;
+}

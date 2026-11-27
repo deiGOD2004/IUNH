@@ -34,6 +34,7 @@ export default function DisponibilidadCard({ zonaHoraria, horarios, h, setH, onA
           <p className="panel-subtitulo">Próximos horarios</p>
           <ul className="panel-horarios">
             {horarios.slice(0, 8).map((x) => {
+                console.log('Horario recibido:', x.inicio, 'Zona:', zonaHoraria);
               const libre = x.estado === 'LIBRE';
               return (
                 <li key={x.id} className={`panel-horario ${libre ? 'panel-horario--libre' : 'panel-horario--reservado'}`}>
