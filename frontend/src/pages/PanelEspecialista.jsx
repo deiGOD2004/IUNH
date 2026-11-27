@@ -1,66 +1,143 @@
-// CU-03 (lado especialista): solicitar verificación. También agenda y confirmación de citas.
+// Panel del especialista: perfil y foto (RF-07), verificación de cédula (CU-04,
+// con lectura del QR en el navegador), disponibilidad (RF-08) y citas.
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { fecha } from '../api';
+import {
+  ESTADO_CITA, MODALIDAD, fecha,
+} from '../api';
+import Avatar from '../componentes/Avatar.jsx';
+import Prueba from '../componentes/Prueba.jsx';
+import Reportar from '../componentes/Reportar.jsx';
+
+// Lee el QR de la imagen de la cédula con la API BarcodeDetector (si el navegador la tiene).
+async function leerQR(archivo) {
+  if (!('BarcodeDetector' in window)) return null;
+  const det = new window.BarcodeDetector({ formats: ['qr_code'] });
+  const bmp = await createImageBitmap(archivo);
+  const [codigo] = await det.detect(bmp);
+  return codigo?.rawValue || null;
+}
 
 export default function PanelEspecialista() {
   const { llamar } = useAuth();
   const [perfil, setPerfil] = useState(null);
+  const [edicion, setEdicion] = useState(null);
   const [solicitudes, setSolicitudes] = useState([]);
   const [citas, setCitas] = useState([]);
   const [sol, setSol] = useState({ metodo: 'CODIGO_QR', documento_url: '' });
   const [h, setH] = useState({ inicio: '', duracion: 60 });
   const [msg, setMsg] = useState('');
+  const [ok, setOk] = useState('');
+  const [qrNota, setQrNota] = useState('');
   const cargar = () => {
     llamar('/especialistas/yo/perfil').then(setPerfil);
     llamar('/verificacion/solicitudes/mias').then(setSolicitudes);
     llamar('/citas/mias').then(setCitas);
   };
-  useEffect(cargar, []);
-  const intentar = (fn) => async (e) => { e?.preventDefault(); setMsg(''); try { await fn(); cargar(); } catch (err) { setMsg(err.message); } };
+  useEffect(() => { cargar(); }, []);
+  const intentar = (fn, exito = '') => async (e) => {
+    e?.preventDefault(); setMsg(''); setOk('');
+    try { await fn(); setOk(exito); cargar(); } catch (err) { setMsg(err.message); }
+  };
   if (!perfil) return <p>Cargando…</p>;
   const pendiente = solicitudes.some((s) => s.estado === 'PENDIENTE');
+  const ultima = solicitudes[0];
+
+  const subirFoto = intentar(async () => {
+    const archivo = document.getElementById('foto').files[0];
+    if (!archivo) throw new Error('Elige una foto JPG o PNG');
+    const form = new FormData(); form.append('foto', archivo);
+    await llamar('/especialistas/yo/foto', { method: 'POST', form });
+  }, 'Foto actualizada.');
+
+  const elegirQR = async (e) => {
+    setQrNota('');
+    const archivo = e.target.files[0];
+    if (!archivo) return;
+    try {
+      const liga = await leerQR(archivo);
+      if (liga) { setSol({ ...sol, documento_url: liga }); setQrNota('QR leído: se llenó la liga automáticamente.'); } else setQrNota('Tu navegador no puede leer el QR de la imagen. Pega la liga que aparece al escanearlo con tu celular.');
+    } catch { setQrNota('No se pudo leer el QR. Pega la liga manualmente.'); }
+  };
+
   return (
     <section>
       <h2>Panel del especialista</h2>
-      {msg && <p className="error">{msg}</p>}
+      {msg && <p className="error" role="alert">{msg}</p>}
+      {ok && <p className="exito" role="status">{ok}</p>}
+
+      <div className="tarjeta perfil">
+        <Avatar nombre={perfil.nombre} foto={perfil.foto_url} tam={88} />
+        <div className="cuerpo">
+          <h3>{perfil.nombre} <Prueba si={perfil.cuenta_prueba} /></h3>
+          <p>{MODALIDAD[perfil.modalidad]} · ${Number(perfil.tarifa)} MXN {perfil.tarifa_social && <span className="etiqueta">Tarifa social</span>}</p>
+          <form className="fila" onSubmit={subirFoto}>
+            <label className="solo-lector" htmlFor="foto">Foto de perfil</label>
+            <input id="foto" type="file" accept="image/jpeg,image/png" />
+            <button className="boton secundario">Subir foto</button>
+          </form>
+          <p className="nota">JPG o PNG de máximo 2 MB.</p>
+          {!edicion ? <button className="enlace" onClick={() => setEdicion({ modalidad: perfil.modalidad, tarifa: perfil.tarifa, tarifa_social: perfil.tarifa_social })}>Editar perfil</button> : (
+            <form onSubmit={intentar(async () => { await llamar('/especialistas/yo/perfil', { method: 'PUT', body: edicion }); setEdicion(null); }, 'Perfil actualizado.')}>
+              <div className="fila">
+                <label>Modalidad<select value={edicion.modalidad} onChange={(e) => setEdicion({ ...edicion, modalidad: e.target.value })}>
+                  {Object.entries(MODALIDAD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+                <label>Tarifa (MXN)<input type="number" min="0" value={edicion.tarifa} onChange={(e) => setEdicion({ ...edicion, tarifa: e.target.value })} /></label>
+              </div>
+              <label className="check"><input type="checkbox" checked={edicion.tarifa_social} onChange={(e) => setEdicion({ ...edicion, tarifa_social: e.target.checked })} />Ofrezco tarifa social o pro-bono (más visibilidad a igual disponibilidad)</label>
+              <div className="fila"><button className="boton">Guardar</button><button type="button" className="boton secundario" onClick={() => setEdicion(null)}>Cancelar</button></div>
+            </form>
+          )}
+        </div>
+      </div>
+
       <div className="tarjeta">
-        <h3>Verificación de cédula {perfil.cedula_profesional}: <span className={`estado ${perfil.estado_verificacion}`}>{perfil.estado_verificacion}</span></h3>
+        <h3>Verificación de cédula {perfil.cuenta_prueba ? '' : perfil.cedula_profesional}: <span className={`estado ${perfil.estado_verificacion}`}>{perfil.estado_verificacion}</span></h3>
         {perfil.estado_verificacion !== 'VERIFICADO' && !pendiente && (
-          <form onSubmit={intentar(() => llamar('/verificacion/solicitudes', { method: 'POST', body: sol }))}>
-            <label>Método
-              <select value={sol.metodo} onChange={(e) => setSol({ ...sol, metodo: e.target.value })}>
-                <option value="CODIGO_QR">Código QR de la cédula electrónica</option>
-                <option value="CONSULTA_SEP">Consulta en el Registro Nacional de Profesionistas</option>
-                <option value="MANUAL">Revisión manual de documento</option>
-              </select>
-            </label>
-            {sol.metodo !== 'CONSULTA_SEP' && <label>Liga al documento o imagen<input type="url" required value={sol.documento_url} onChange={(e) => setSol({ ...sol, documento_url: e.target.value })} /></label>}
+          <form onSubmit={intentar(() => llamar('/verificacion/solicitudes', { method: 'POST', body: sol }), 'Solicitud enviada. El sistema hizo una comprobación automática; el administrador dará el último paso.')}>
+            <p className="nota">Sube la imagen del código QR de tu cédula electrónica o pega la liga que aparece al escanearlo. El sistema la revisa al instante y un administrador da la aprobación final.</p>
+            <label>Imagen del QR (se lee en tu navegador)<input type="file" accept="image/*" onChange={elegirQR} /></label>
+            {qrNota && <p className="nota">{qrNota}</p>}
+            <label>Liga del QR<input type="url" required value={sol.documento_url} onChange={(e) => setSol({ ...sol, documento_url: e.target.value })} /></label>
             <button className="boton">Enviar solicitud</button>
           </form>
         )}
-        {pendiente && <p className="nota">Tu solicitud está en revisión.</p>}
-        {solicitudes.filter((s) => s.estado === 'RECHAZADO').slice(0, 1).map((s) => <p key={s.id} className="error">Rechazada: {s.observaciones}</p>)}
+        {pendiente && <p className="nota">Tu solicitud está en revisión. {ultima?.observaciones}</p>}
+        {ultima?.estado === 'RECHAZADO' && <p className="error" role="alert">Rechazada: {ultima.observaciones}</p>}
       </div>
+
       <div className="tarjeta">
         <h3>Mi disponibilidad</h3>
         <form className="fila" onSubmit={intentar(() => {
           const inicio = new Date(h.inicio);
           const fin = new Date(inicio.getTime() + h.duracion * 60000);
           return llamar('/especialistas/yo/horarios', { method: 'POST', body: { inicio: inicio.toISOString(), fin: fin.toISOString() } });
-        })}>
-          <input type="datetime-local" required value={h.inicio} onChange={(e) => setH({ ...h, inicio: e.target.value })} />
-          <select value={h.duracion} onChange={(e) => setH({ ...h, duracion: Number(e.target.value) })}><option value={50}>50 min</option><option value={60}>60 min</option></select>
+        }, 'Horario agregado.')}>
+          <input type="datetime-local" aria-label="Fecha y hora de inicio" required value={h.inicio} onChange={(e) => setH({ ...h, inicio: e.target.value })} />
+          <select aria-label="Duración" value={h.duracion} onChange={(e) => setH({ ...h, duracion: Number(e.target.value) })}><option value={50}>50 min</option><option value={60}>60 min</option></select>
           <button className="boton">Agregar horario</button>
         </form>
         <p className="nota">{perfil.horarios.filter((x) => x.estado === 'LIBRE').length} horarios libres · {perfil.horarios.filter((x) => x.estado === 'RESERVADO').length} reservados</p>
       </div>
+
       <div className="tarjeta">
-        <h3>Citas</h3>
+        <div className="fila entre"><h3>Citas</h3><Link to="/especialista/articulos">Mis artículos del blog →</Link></div>
         {citas.length === 0 ? <p className="nota">Sin citas.</p> : (
-          <table className="tabla"><tbody>{citas.map((c) => (
-            <tr key={c.id}><td>{fecha(c.inicio, c.zona_horaria)}</td><td>{c.paciente}</td><td><span className={`estado ${c.estado}`}>{c.estado}</span></td>
-              <td>{c.estado === 'PENDIENTE' && <button className="enlace" onClick={intentar(() => llamar(`/citas/${c.id}/confirmar`, { method: 'PATCH' }))}>Confirmar</button>}</td></tr>
+          <table className="tabla"><thead><tr><th>Fecha</th><th>Paciente</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{citas.map((c) => (
+            <tr key={c.id}>
+              <td>{fecha(c.inicio, c.zona_horaria)}</td>
+              <td>{c.paciente}{c.evaluacion_id && <><br /><Link to={`/especialista/evaluaciones/${c.evaluacion_id}`}>Ver evaluación</Link></>}</td>
+              <td><span className={`estado ${c.estado}`}>{ESTADO_CITA[c.estado]}</span></td>
+              <td className="acciones">
+                {c.estado === 'POR_CONFIRMAR' && <button className="boton" onClick={intentar(() => llamar(`/citas/${c.id}/confirmar`, { method: 'PATCH' }), 'Cita confirmada.')}>Confirmar</button>}
+                {c.estado === 'CONFIRMADA' && new Date(c.inicio) < new Date() && <button className="boton secundario" onClick={intentar(() => llamar(`/citas/${c.id}/completar`, { method: 'PATCH' }), 'Cita completada.')}>Completada</button>}
+                {c.puede_cancelar && (
+                  <button className="enlace" onClick={intentar(() => llamar(`/citas/${c.id}/cancelar`, { method: 'PATCH', body: { motivo: '' } }), 'Cita cancelada; se avisó al paciente.')}>Cancelar</button>
+                )}
+                {!c.proxima && <Reportar usuarioId={c.paciente_id} nombre={c.paciente} />}
+              </td>
+            </tr>
           ))}</tbody></table>
         )}
       </div>

@@ -1,27 +1,18 @@
 // MotorRecomendacion (RF-06 y RF-07).
-// compatibilidad = 70 % afinidad de enfoque + 30 % modalidad.
-// El presupuesto es un filtro opcional; a igual compatibilidad va primero
-// quien ofrece tarifa social.
+// Ya no se calcula un porcentaje de compatibilidad. El orden es explicable con
+// datos que el paciente ve en cada tarjeta:
+//   1. Atiende en la modalidad que eligió el paciente (AMBAS coincide con cualquiera).
+//   2. Tiene horarios libres antes que quien no tiene.
+//   3. Su próximo horario libre es más pronto.
+//   4. Tiene más horarios libres en los próximos 14 días.
+//   5. Ofrece tarifa social, luego tarifa más baja y, al final, el id (orden estable).
+// El presupuesto sigue siendo un filtro opcional (la tarifa social siempre pasa).
 
-const PESO_ENFOQUE = 0.7;
-const PESO_MODALIDAD = 0.3;
 const MAX_RESULTADOS = 10;
 
-function afinidadEnfoque(enfoquesPaciente, enfoquesEspecialista) {
-  if (!enfoquesPaciente.length) return 1;
-  const comunes = enfoquesPaciente.filter((e) => enfoquesEspecialista.includes(e)).length;
-  return comunes / enfoquesPaciente.length;
-}
-
-function afinidadModalidad(pref, modalidadEspecialista) {
-  if (!pref || modalidadEspecialista === 'AMBAS' || pref === 'AMBAS') return 1;
-  return pref === modalidadEspecialista ? 1 : 0;
-}
-
-function calcularCompatibilidad(preferencias, especialista) {
-  const v = PESO_ENFOQUE * afinidadEnfoque(preferencias.enfoques, especialista.enfoques)
-    + PESO_MODALIDAD * afinidadModalidad(preferencias.modalidad, especialista.modalidad);
-  return Math.round(v * 10000) / 100; // porcentaje con 2 decimales
+function coincideModalidad(pref, modalidadEspecialista) {
+  if (!pref || pref === 'AMBAS' || modalidadEspecialista === 'AMBAS') return true;
+  return pref === modalidadEspecialista;
 }
 
 function pasaPresupuesto(presupuestoMax, especialista) {
@@ -29,17 +20,26 @@ function pasaPresupuesto(presupuestoMax, especialista) {
   return especialista.tarifa_social || Number(especialista.tarifa) <= Number(presupuestoMax);
 }
 
+const tiempo = (d) => (d ? new Date(d).getTime() : Infinity);
+
+function comparar(pref) {
+  return (a, b) => Number(coincideModalidad(pref, b.modalidad)) - Number(coincideModalidad(pref, a.modalidad))
+    || tiempo(a.proximo_horario) - tiempo(b.proximo_horario)
+    || Number(b.horarios_libres || 0) - Number(a.horarios_libres || 0)
+    || Number(b.tarifa_social) - Number(a.tarifa_social)
+    || Number(a.tarifa) - Number(b.tarifa)
+    || a.usuario_id - b.usuario_id;
+}
+
+// En la evaluación, quien no coincide en modalidad aparece después (no se excluye);
+// en el directorio, el filtro de modalidad ya se aplicó antes de llamar aquí.
 function recomendar(preferencias, candidatos) {
+  const pref = preferencias || {};
   return candidatos
-    .filter((e) => pasaPresupuesto(preferencias.presupuesto_max, e))
-    .map((e) => ({ ...e, compatibilidad_pct: calcularCompatibilidad(preferencias, e) }))
-    .filter((e) => e.compatibilidad_pct > 0)
-    .sort((a, b) => b.compatibilidad_pct - a.compatibilidad_pct
-      || Number(b.tarifa_social) - Number(a.tarifa_social)
-      || Number(a.tarifa) - Number(b.tarifa)
-      || a.usuario_id - b.usuario_id)
+    .filter((e) => pasaPresupuesto(pref.presupuesto_max, e))
+    .sort(comparar(pref.modalidad || null))
     .slice(0, MAX_RESULTADOS)
     .map((e, i) => ({ ...e, posicion: i + 1 }));
 }
 
-module.exports = { recomendar, calcularCompatibilidad, afinidadEnfoque, afinidadModalidad };
+module.exports = { recomendar, coincideModalidad, pasaPresupuesto, MAX_RESULTADOS };

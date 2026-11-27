@@ -1,0 +1,10 @@
+{
+  "name": "iuhn-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plan de pruebas E2E y auditoría de accesibilidad (Playwright, axe-core y Lighthouse)",
+  "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
+    "lighthouse": "12.8.2"
+  }
+}
