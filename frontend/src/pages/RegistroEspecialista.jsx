@@ -7,23 +7,66 @@ import { AuthLayout, Campo, CampoContrasena } from '../components/auth.jsx';
 export default function RegistroEspecialista() {
   const { entrarConSesion } = useAuth();
   const nav = useNavigate();
+  
   const [enfoques, setEnfoques] = useState([]);
-  const [f, setF] = useState({ nombre: '', correo: '', contrasena: '', cedula_profesional: '', modalidad: 'EN_LINEA', tarifa: '', tarifa_social: false, enfoques: [] });
+  const [cargandoEnfoques, setCargandoEnfoques] = useState(true);
+  const [errorEnfoques, setErrorEnfoques] = useState('');
+  
+  const [f, setF] = useState({ 
+    nombre: '', 
+    correo: '', 
+    contrasena: '', 
+    cedula_profesional: '', 
+    modalidad: 'EN_LINEA', 
+    tarifa: '', 
+    tarifa_social: false, 
+    enfoques: [] 
+  });
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
-  useEffect(() => { api('/especialistas/enfoques').then(setEnfoques).catch(() => {}); }, []);
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
-  const toggle = (id) => setF({ ...f, enfoques: f.enfoques.includes(id) ? f.enfoques.filter((x) => x !== id) : [...f.enfoques, id] });
+
+  useEffect(() => { 
+    api('/especialistas/enfoques')
+      .then((data) => {
+        console.log('✅ Enfoques recibidos del backend:', data);
+        setEnfoques(data);
+      })
+      .catch((err) => {
+        console.error('❌ Error cargando enfoques:', err);
+        setErrorEnfoques('No se pudieron cargar los enfoques. Revisa la consola del navegador (F12).');
+      })
+      .finally(() => {
+        setCargandoEnfoques(false);
+      });
+  }, []);
+
+  const set = (k) => (e) => setF({ 
+    ...f, 
+    [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value 
+  });
+  
+  const toggle = (id) => setF({ 
+    ...f, 
+    enfoques: f.enfoques.includes(id) ? f.enfoques.filter((x) => x !== id) : [...f.enfoques, id] 
+  });
+  
   const enviar = async (e) => {
-    e.preventDefault(); setError(''); setEnviando(true);
+    e.preventDefault(); 
+    setError(''); 
+    setEnviando(true);
     try {
-      const s = await api('/auth/registro/especialista', { method: 'POST', body: { ...f, tarifa: Number(f.tarifa) } });
-      await entrarConSesion(s); nav('/especialista');
+      const s = await api('/auth/registro/especialista', { 
+        method: 'POST', 
+        body: { ...f, tarifa: Number(f.tarifa) } 
+      });
+      await entrarConSesion(s); 
+      nav('/especialista');
     } catch (err) {
       setError(err.message);
       setEnviando(false);
     }
   };
+
   return (
     <AuthLayout
       titulo="Registro de especialista"
@@ -73,17 +116,24 @@ export default function RegistroEspecialista() {
         <fieldset className="auth-enfoques">
           <legend>Enfoques terapéuticos</legend>
           <p className="auth-ayuda">Elige al menos uno.</p>
-          <div className="auth-chips">
-            {enfoques.map((e) => {
-              const sel = f.enfoques.includes(e.id);
-              return (
-                <label key={e.id} className={`auth-chip${sel ? ' sel' : ''}`}>
-                  <input type="checkbox" checked={sel} onChange={() => toggle(e.id)} />
-                  {e.nombre}
-                </label>
-              );
-            })}
-          </div>
+          
+          {cargandoEnfoques ? (
+            <p>Cargando enfoques...</p>
+          ) : errorEnfoques ? (
+            <p className="auth-error" style={{ color: 'red', fontSize: '0.9em' }}>{errorEnfoques}</p>
+          ) : (
+            <div className="auth-chips">
+              {enfoques.map((e) => {
+                const sel = f.enfoques.includes(e.id);
+                return (
+                  <label key={e.id} className={`auth-chip${sel ? ' sel' : ''}`}>
+                    <input type="checkbox" checked={sel} onChange={() => toggle(e.id)} />
+                    {e.nombre}
+                  </label>
+                );
+              })}
+            </div>
+          )}
         </fieldset>
 
         {error && <p className="auth-error" role="alert">{error}</p>}
