@@ -1,0 +1,136 @@
+erDiagram
+    usuario ||--o| paciente : "es"
+    usuario ||--o| especialista : "es"
+    usuario ||--o| administrador : "es"
+    usuario ||--o{ reporte : "reporta"
+    usuario ||--o{ reporte : "es reportado"
+    administrador |o--o{ reporte : "atiende"
+    paciente ||--o{ consentimiento_datos_salud : "otorga"
+    paciente ||--o{ evaluacion_emocional : "contesta"
+    evaluacion_emocional ||--o{ respuesta : "contiene"
+    escala ||--o{ respuesta : "clasifica"
+    evaluacion_emocional ||--o{ recomendacion : "genera"
+    especialista ||--o{ recomendacion : "es recomendado"
+    especialista ||--o{ solicitud_verificacion : "solicita"
+    administrador |o--o{ solicitud_verificacion : "resuelve"
+    especialista ||--o{ horario : "publica"
+    horario ||--o{ cita : "se reserva en"
+    paciente ||--o{ cita : "agenda"
+    especialista ||--o{ cita : "atiende"
+    especialista ||--o{ articulo : "escribe"
+    usuario ||--o{ notificacion : "recibe"
+    cita |o--o{ notificacion : "origina"
+
+    usuario {
+        integer id PK
+        varchar nombre
+        varchar correo UK
+        varchar contrasena_hash
+        timestamp fecha_registro
+        estado_cuenta_t estado_cuenta
+    }
+    paciente {
+        integer usuario_id PK, FK
+        date fecha_nacimiento
+    }
+    especialista {
+        integer usuario_id PK, FK
+        varchar cedula_profesional UK
+        modalidad_t modalidad
+        decimal tarifa
+        boolean tarifa_social
+        varchar zona_horaria
+        varchar foto_url
+    }
+    administrador {
+        integer usuario_id PK, FK
+    }
+    consentimiento_datos_salud {
+        integer id PK
+        integer paciente_id FK
+        timestamp fecha_otorgado
+        varchar version
+        boolean vigente
+    }
+    reporte {
+        integer id PK
+        integer reportante_id FK
+        integer reportado_id FK
+        integer administrador_id FK
+        text motivo
+        estado_reporte_t estado
+        timestamp fecha
+        text resolucion
+        varchar sancion
+    }
+    evaluacion_emocional {
+        integer id PK
+        integer paciente_id FK
+        timestamp fecha
+        integer puntaje_cesd7
+        integer puntaje_gad7
+        boolean riesgo_detectado
+        nivel_orientativo_t nivel_orientativo
+    }
+    escala {
+        integer id PK
+        varchar codigo UK
+        varchar nombre
+    }
+    respuesta {
+        integer id PK
+        integer evaluacion_id FK
+        integer escala_id FK
+        integer numero_item
+        integer valor
+    }
+    solicitud_verificacion {
+        integer id PK
+        integer especialista_id FK
+        integer administrador_id FK
+        metodo_verificacion_t metodo
+        estado_verificacion_t estado
+        varchar documento_url
+        timestamp fecha
+        text observaciones
+    }
+    recomendacion {
+        integer id PK
+        integer evaluacion_id FK
+        integer especialista_id FK
+        integer posicion
+        timestamp fecha
+    }
+    horario {
+        integer id PK
+        integer especialista_id FK
+        timestamp inicio
+        timestamp fin
+        estado_horario_t estado
+    }
+    cita {
+        integer id PK
+        integer paciente_id FK
+        integer especialista_id FK
+        integer horario_id FK
+        estado_cita_t estado
+        timestamp fecha_creacion
+    }
+    articulo {
+        integer id PK
+        integer autor_id FK
+        varchar titulo
+        text contenido
+        date fecha_publicacion
+        estado_articulo_t estado
+    }
+    notificacion {
+        integer id PK
+        integer usuario_id FK
+        integer cita_id FK
+        varchar tipo
+        varchar titulo
+        text mensaje
+        boolean leida
+        timestamp fecha
+    }
